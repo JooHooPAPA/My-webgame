@@ -1,4 +1,3 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>뿅뿅 월드</title>
 <meta name="claude:search" content="2D 만화풍 웹 미니게임 모음. 메인화면을 누르고 닉네임을 정하면 순발력, 두뇌, 액션, 타이밍 종류의 짧은 게임을 골라 플레이하고, 기록이 게임별 순위와 종합 순위로 남는다. 포인트를 모아 상점에서 아바타를 사고 업적 보상을 받는다. 두더지 잡기, 과일 베기, 길건너기, 가위바위보, 2048 같은 아케이드 게임이 들어 있다. 파티 게임, 캐주얼 아케이드, 워리오웨어 비슷한 느낌.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -297,7 +296,7 @@ const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 
 /* ---------- 저장소 ---------- */
 const KEY='ppworld.v2';
-const DEF=()=>({nick:'',av:'cat',owned:['cat'],pts:0,earned:0,sound:true,best:{},plays:{},total:0,days:[],recs:0,buys:0,st:{},ach:{}});
+const DEF=()=>({nick:'',av:'cat',owned:['cat'],pts:0,earned:0,sound:true,best:{},plays:{},total:0,days:[],recs:0,buys:0,st:{},ach:{},key:'',reg:false,sent:{},avs:''});
 let store=DEF();
 try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&typeof o==='object')store=Object.assign(DEF(),o)}}catch(e){}
 if(!Array.isArray(store.owned)||!store.owned.includes('cat'))store.owned=['cat'].concat(Array.isArray(store.owned)?store.owned:[]);
@@ -369,21 +368,26 @@ const RIVALS=[
 function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return((h>>>0)%1000)/1000}
 const rivalScore=(r,g)=>Math.max(1,Math.round(g.par*r.f*(.88+.24*hash(r.n+g.id))));
 const best=id=>store.best[id]||0;
-/* 게임별 순위표: 한 사람당 한 줄(최고 기록). 라이벌 7명 + 나 */
+/* 서버에서 받아 둔 진짜 플레이어 기록 (서버가 없으면 비어 있고, AI 라이벌만 보여줘요) */
+const NET={on:false,boards:{},overall:[]};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* 게임별 순위표: 한 사람당 한 줄(최고 기록). AI 라이벌 7명 + 진짜 플레이어 + 나 */
 function board(g){
-  const rows=RIVALS.map(r=>({n:r.n,k:r.k,s:rivalScore(r,g),me:false}));
+  const rows=RIVALS.map(r=>({n:r.n,k:r.k,s:rivalScore(r,g),me:false,ai:true}));
+  for(const r of (NET.boards[g.id]||[]))if(r.n!==store.nick)rows.push({n:r.n,k:r.k,s:r.s,me:false});
   if(best(g.id)>0)rows.push({n:store.nick,k:store.av,s:best(g.id),me:true});
   rows.sort((a,b)=>b.s-a.s);return rows;
 }
-const rankOf=(g,s)=>1+RIVALS.filter(r=>rivalScore(r,g)>s).length;
+const rankOf=(g,s)=>1+RIVALS.filter(r=>rivalScore(r,g)>s).length+(NET.boards[g.id]||[]).filter(r=>r.n!==store.nick&&r.s>s).length;
 const pts=(g,s)=>Math.round(Math.min(2.5,s/g.par)*100);
 function overall(games){
-  const rows=RIVALS.map(r=>({n:r.n,k:r.k,s:games.reduce((a,g)=>a+pts(g,rivalScore(r,g)),0),me:false}));
+  const rows=RIVALS.map(r=>({n:r.n,k:r.k,s:games.reduce((a,g)=>a+pts(g,rivalScore(r,g)),0),me:false,ai:true}));
+  for(const r of NET.overall)if(r.n!==store.nick)rows.push({n:r.n,k:r.k,s:r.s,me:false});
   rows.push({n:store.nick,k:store.av,s:games.reduce((a,g)=>a+pts(g,best(g.id)),0),me:true});
   rows.sort((a,b)=>b.s-a.s);return rows;
 }
 
-window.PP={INK,$,$$,rnd,ri,pick,clamp,shuffle,fmt,store,save,sfx,tone,audio,buddySVG,buddyImg,KINDS,AVCOL,RIVALS,board,rankOf,pts,overall,best,rivalScore,GAMES:[]};
+window.PP={NET,esc,INK,$,$$,rnd,ri,pick,clamp,shuffle,fmt,store,save,sfx,tone,audio,buddySVG,buddyImg,KINDS,AVCOL,RIVALS,board,rankOf,pts,overall,best,rivalScore,GAMES:[]};
 window.PP.reg=g=>window.PP.GAMES.push(g);
 })();
 /* 아바타 시스템 1/2: 기본 틀(몸 모양, 얼굴, 렌더러). 목록과 장식은 av2.js */
@@ -797,6 +801,7 @@ function finish(g,score){
   const total=b.base+b.ach+b.rec+b.day+b.first;
   if(total)addPts(total);
   save();
+  if(P.netFlush)setTimeout(P.netFlush,0);
   return{score,prev,isNew:broke,firstPlay:score>0&&!played,b,total,newly:checkAch()};
 }
 
@@ -2659,7 +2664,7 @@ function build(){
   <section id="s-result" class="screen" hidden></section>
   <section id="s-rank" class="screen" hidden>
     <header class="scr-head"><div class="wrap"><button class="btn sm white" id="rBack">←</button><h2>순위표</h2></div></header>
-    <div class="scroll"><div class="wrap"><div class="tabs cats" id="rCats" aria-label="게임 종류"></div><div class="tabs" id="rTabs"></div><div class="list" id="rList"></div><p class="note">라이벌은 게임 속 AI 친구들이에요. 내 기록은 이 기기에 저장돼요.</p></div></div>
+    <div class="scroll"><div class="wrap"><div class="tabs cats" id="rCats" aria-label="게임 종류"></div><div class="tabs" id="rTabs"></div><div class="list" id="rList"></div><p class="note" id="rNote">라이벌은 게임 속 AI 친구들이에요. 내 기록은 이 기기에 저장돼요.</p></div></div>
   </section>
   <section id="s-prof" class="screen" hidden>
     <header class="scr-head"><div class="wrap"><button class="btn sm white" id="fBack" aria-label="뒤로">←</button><h2>내 프로필</h2></div></header>
@@ -2685,7 +2690,7 @@ function go(id){
   if(P.onShow[id])P.onShow[id]();
   const el=$('#s-'+id);el.style.animation='none';void el.offsetWidth;el.style.animation='';
 }
-P.go=go;
+P.go=go;P.screen=()=>curScreen;
 
 /* 눌러서 화면이 바뀐 직후, 같은 터치의 클릭이 새 화면의 버튼(게임 카드 등)에 떨어지는 것을 막는다 */
 let noClickUntil=0;
@@ -2714,7 +2719,9 @@ function renderHub(){
     const b=P.best(g.id);
     return `<button class="card" data-id="${g.id}" style="--cc:${g.color}">${b?`<span class="rk">${P.rankOf(g,b)}위</span>`:''}${P.thumb(g.id)||buddySVG(g.kind,g.bc||'#fff',g.mood||'happy',72)}<span class="nm">${g.name}</span><span class="bs">${b?'최고 '+fmt(b):'NEW!'}</span></button>`;
   }).join('');
+  if(P.netTick)P.netTick();
 }
+P.renderHub=renderHub;
 $('#hTabs').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c||c.dataset.k===hubTab)return;sfx('click');hubTab=c.dataset.k;renderHub();const w=$('.cardsWrap');if(w)w.scrollTop=0});
 $('#cards').addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)return;sfx('click');ready(P.GAMES.find(g=>g.id===c.dataset.id))});
 $('#bRank').onclick=()=>{sfx('click');rankTab='all';go('rank')};
@@ -2791,7 +2798,8 @@ P.setResultHandler((g,score)=>{
 
 /* 순위: 10위까지 + 10위 밖이면 내 순위 */
 let rankTab='all',rankCat='all';
-function rowHTML(r,i,unit){return `<div class="row${r.me?' me':''}"><span class="no">${i+1}</span>${avSVG(r.k,'happy',40)}<span class="nm">${r.me?'★ ':''}${r.n}</span><span class="vv">${fmt(r.s)}${unit}</span></div>`}
+const AIB=`<i style="font-style:normal;font-size:.6rem;background:#e7defc;border:2px solid ${INK};border-radius:6px;padding:0 .25rem;margin-left:.3rem;vertical-align:middle">AI</i>`;
+function rowHTML(r,i,unit){return `<div class="row${r.me?' me':''}"><span class="no">${i+1}</span>${avSVG(P.AV_MAP[r.k]?r.k:'cat','happy',40)}<span class="nm">${r.me?'★ ':''}${P.esc(r.n)}${r.ai&&P.NET.on?AIB:''}</span><span class="vv">${fmt(r.s)}${unit}</span></div>`}
 function renderRank(tab){
   rankTab=tab;
   if(tab!=='all'&&rankCat!=='all'&&P.GCAT[tab]!==rankCat)rankCat='all';
@@ -2805,8 +2813,11 @@ function renderRank(tab){
   const mi=rows.findIndex(r=>r.me);
   if(mi>=10)h+=`<div class="sep">···</div>`+rowHTML(rows[mi],mi,unit);
   if(g&&!P.best(g.id))h+='<p class="note">아직 도전하지 않았어요. 첫 기록을 남겨보세요!</p>';
+  {const n=$('#rNote');if(n)n.textContent=P.NET.on?'진짜 플레이어와 AI 라이벌이 함께 겨뤄요. 기록은 서버에 저장돼요.':'라이벌은 게임 속 AI 친구들이에요. 내 기록은 이 기기에 저장돼요.'}
   $('#rList').innerHTML=h;
+  if(P.netRankTick)P.netRankTick(tab);
 }
+P.renderRank=()=>renderRank(rankTab);
 $('#rCats').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c||c.dataset.k===rankCat)return;sfx('click');rankCat=c.dataset.k;renderRank(rankTab)});
 $('#rTabs').addEventListener('click',e=>{const c=e.target.closest('.chip');if(c){sfx('click');renderRank(c.dataset.t)}});
 $('#rBack').onclick=()=>{sfx('click');go('hub')};
@@ -2848,10 +2859,19 @@ function askName(){
   m.innerHTML=`<div class="sheet"><h2>이 이름으로 정할까요?</h2><div class="pcard" style="width:100%;justify-content:center"><div class="tx" style="align-items:center"><span class="nm" style="font-size:2rem">${v.replace(/[<>&]/g,'')}</span></div></div><p class="hint">한 번 정하면 나중에 바꿀 수 없어요.</p><div class="btns"><button class="btn white" id="yNo">다시 정할래요</button><button class="btn mint" id="yOk">이 이름으로!</button></div></div>`;
   app.appendChild(m);
   $('#yNo').onclick=()=>{sfx('click');m.remove();$('#nIn').focus()};
-  $('#yOk').onclick=()=>{
-    store.nick=v;store.av='cat';if(!store.owned.includes('cat'))store.owned.push('cat');save();
+  $('#yOk').onclick=async()=>{
+    const b=$('#yOk');b.disabled=true;b.textContent='확인 중...';
+    const r=await P.netRegister(v); /* 서버가 있으면 이름이 겹치는지 확인하고 등록 */
+    if(r.err||r.fail){
+      m.remove();sfx('bad');
+      $('#nErr').textContent=r.err==='taken'?'이미 누가 쓰고 있는 이름이에요. 다른 이름을 정해 주세요':r.fail?'서버에 연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요':'이 이름은 쓸 수 없어요';
+      try{$('#nIn').focus()}catch(e){}
+      return;
+    }
+    store.nick=v;store.reg=!!r.ok;store.av='cat';if(!store.owned.includes('cat'))store.owned.push('cat');save();
     sfx('win');m.remove();P.checkAch();P.go('hub');
     P.toast(v+'님, 환영해요!');
+    if(P.netFlush)P.netFlush();
   };
 }
 $('#nOk').onclick=askName;
@@ -2945,6 +2965,110 @@ function buyModal(id){
   };
 }
 })();
-</script>
+/* 서버 연동: 닉네임 등록(중복 확인), 기록 올리기, 진짜 순위 불러오기.
+   서버가 없는 곳(파일로 열었을 때 등)에서는 조용히 오프라인으로 동작해요. */
+(()=>{
+'use strict';
+const P=window.PP,{store,save,NET}=P;
+const hex=()=>{const a=new Uint8Array(16);if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(a);else for(let i=0;i<16;i++)a[i]=Math.floor(Math.random()*256);return[...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
 
-</body></html>
+/* 요청 한 번. 서버가 JSON으로 답하면 그 내용, 연결이 안 되면 null */
+async function call(path,body,ms=7000){
+  const ac=window.AbortController?new AbortController():null,t=setTimeout(()=>{try{ac&&ac.abort()}catch(e){}},ms);
+  try{
+    const r=await fetch(path,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:ac&&ac.signal}:{cache:'no-store',signal:ac&&ac.signal});
+    if(!(r.headers.get('content-type')||'').includes('json'))return null;
+    return await r.json();
+  }catch(e){return null}finally{clearTimeout(t)}
+}
+P.netCall=call;
+
+/* 서버가 있는지 확인 (없으면 NET.on=false 그대로) */
+NET.ready=location.protocol==='file:'?Promise.resolve(false):(async()=>{const r=await call('/api/ping',null,4500);NET.on=!!(r&&r.ok===1);return NET.on})();
+
+const ensureKey=()=>{if(!store.key||!/^[0-9a-f]{32}$/.test(store.key)){store.key=hex();save()}};
+
+/* 이름 정하기 화면에서: 중복 확인 + 등록 */
+P.netRegister=async nick=>{
+  await NET.ready;
+  if(!NET.on)return{off:1};
+  ensureKey();
+  const r=await call('/api/register',{nick,key:store.key,av:store.av||'cat'});
+  if(!r)return{fail:1};
+  return r.ok?{ok:1}:{err:r.err||'server'};
+};
+
+/* 화면이 바뀌면 보이는 순위를 다시 그려요 */
+P.netRender=()=>{
+  const s=P.screen&&P.screen();
+  if(s==='hub'&&P.renderHub)P.renderHub();
+  else if(s==='rank'&&P.renderRank)P.renderRank();
+};
+
+/* 진짜 플레이어 순위 불러오기 (너무 자주 부르지 않게 20초 간격) */
+const T={all:0,b:{}};
+P.netRefresh=async(force)=>{
+  if(!NET.on)return;
+  const now=Date.now();if(!force&&now-T.all<20000)return;T.all=now;
+  const r=await call('/api/boards');
+  if(r&&r.boards){for(const g in r.boards)NET.boards[g]=r.boards[g];NET.overall=r.overall||[];P.netRender()}
+};
+async function refreshBoard(gid){
+  const now=Date.now();if(now-(T.b[gid]||0)<10000)return;T.b[gid]=now;
+  const r=await call('/api/board?game='+encodeURIComponent(gid));
+  if(r&&r.rows){NET.boards[gid]=r.rows;P.netRender()}
+}
+P.netRankTick=tab=>{if(!NET.on)return;if(tab==='all')P.netRefresh();else refreshBoard(tab)};
+
+/* 아직 서버에 없는 내 기록을 올려요 (실패하면 다음에 다시) */
+let flushing=false;
+P.netFlush=async()=>{
+  if(flushing||!NET.on||!store.nick)return;
+  flushing=true;
+  try{
+    if(!store.reg&&!(await ensureReg()))return;
+    for(const gid of Object.keys(store.best)){
+      const b=store.best[gid]||0;
+      if(b<=0||(store.sent[gid]||0)>=b)continue;
+      const r=await call('/api/score',{nick:store.nick,key:store.key,av:store.av,game:gid,score:b});
+      if(!r)break;
+      if(r.ok){store.sent[gid]=Math.max(b,r.best||0);store.avs=store.av;save();T.all=0;T.b[gid]=0}
+      else if(r.err==='score'||r.err==='game'){store.sent[gid]=b;save()}
+      else if(r.err==='auth'){store.reg=false;save();break}
+      else break;
+    }
+    P.netRefresh(true);
+  }finally{flushing=false}
+};
+
+/* 예전에 이름만 있고 서버에 등록 안 된 경우: 등록 시도 */
+async function ensureReg(){
+  ensureKey();
+  const r=await call('/api/register',{nick:store.nick,key:store.key,av:store.av||'cat'});
+  if(r&&r.ok){store.reg=true;save();return true}
+  if(r&&r.err==='taken')conflict();
+  return false;
+}
+function conflict(){
+  const m=document.createElement('div');m.className='modal';
+  m.innerHTML=`<div class="sheet"><h2>이름이 겹쳤어요</h2><p class="how">‘${P.esc(store.nick)}’ 이름을 다른 친구가 먼저 쓰고 있어요. 새 이름을 정해 주세요. 지금까지의 포인트와 기록은 그대로예요.</p><div class="btns"><button class="btn big mint" id="cfOk">새 이름 정하기</button></div></div>`;
+  document.getElementById('app').appendChild(m);
+  document.getElementById('cfOk').onclick=()=>{m.remove();store.nick='';store.reg=false;store.sent={};save();P.go('name')};
+}
+
+/* 허브가 보일 때: 아바타 바뀐 걸 알리고, 순위 새로고침 */
+let syncing=false;
+P.netTick=async()=>{
+  if(!NET.on||!store.nick)return;
+  P.netRefresh();
+  if(!store.reg||store.avs===store.av||syncing)return;
+  syncing=true;
+  const r=await call('/api/sync',{nick:store.nick,key:store.key,av:store.av});
+  if(r&&r.ok){store.avs=store.av;save()}
+  syncing=false;
+};
+
+/* 시작: 서버가 있으면 등록 확인 -> 기록 올리기 -> 순위 불러오기 */
+NET.ready.then(on=>{if(on){if(store.nick)P.netFlush();else P.netRefresh(true)}});
+})();
+</script>
