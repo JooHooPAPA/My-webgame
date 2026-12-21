@@ -2,7 +2,7 @@
    - 게임 파일(index.html)은 Workers 정적 파일로, /api/* 만 이 코드가 처리해요.
    - 순위, 복구 코드, 백업, 익명 플레이 통계, 운영자 도구(ADMIN_KEY 필요) */
 import { DurableObject } from 'cloudflare:workers';
-import { PAR, RESERVED, capOf, SUS } from './games.js';
+import { PAR, RESERVED, capOf, SUS, challengeOf } from './games.js';
 
 const NICK = /^[가-힣A-Za-z0-9]{2,6}$/;
 const HEX = /^[0-9a-f]{32}$/;
@@ -13,6 +13,11 @@ const ALPHA = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const pts = (game, s) => Math.round(Math.min(2.5, s / PAR[game]) * 100);
 const sha = async (t) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
 const kst = (ms) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10); /* 한국 날짜 */
+/* 주(월요일 0시 한국 시간 ~ 일요일 밤) 계산 */
+const weekStart = (ms) => { const d = new Date(ms + 9 * 3600e3), dow = (d.getUTCDay() + 6) % 7; return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dow)).toISOString().slice(0, 10); };
+const weekEndMs = (w) => Date.parse(w + 'T00:00:00Z') + 7 * 864e5 - 9 * 3600e3;
+const prevWeek = (w) => new Date(Date.parse(w + 'T00:00:00Z') - 7 * 864e5).toISOString().slice(0, 10);
+const WREWARD = [300, 200, 100];
 const isGame = (g) => typeof g === 'string' && Object.prototype.hasOwnProperty.call(PAR, g);
 const int = (v, max) => (Number.isFinite(v) ? Math.max(0, Math.min(max, Math.floor(v))) : 0);
 const makeCode = () => { const a = new Uint8Array(10); crypto.getRandomValues(a); return [...a].map(x => ALPHA[x % 32]).join(''); };
@@ -61,6 +66,10 @@ export class Ranking extends DurableObject {
     x(`CREATE TABLE IF NOT EXISTS gp(game TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, sec INTEGER NOT NULL DEFAULT 0, sc INTEGER NOT NULL DEFAULT 0, mx INTEGER NOT NULL DEFAULT 0, last INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(game, k))`);
     x(`CREATE TABLE IF NOT EXISTS act(day TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(day, k))`);
     x(`CREATE TABLE IF NOT EXISTS ban(k TEXT PRIMARY KEY, t INTEGER NOT NULL)`);
+    /* 2차 업데이트: 주간/오늘의 도전 기록, 주간 보상 수령 기록 */
+    x(`CREATE TABLE IF NOT EXISTS wk(per TEXT NOT NULL, k TEXT NOT NULL, game TEXT NOT NULL, s INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY(per, k, game))`);
+    x(`CREATE INDEX IF NOT EXISTS wk_board ON wk(per, game, s DESC, t ASC)`);
+    x(`CREATE TABLE IF NOT EXISTS wclaim(week TEXT NOT NULL, k TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY(week, k))`);
     const ver = x(`SELECT v FROM meta WHERE k='schema'`).toArray()[0];
     if (!ver || Number(ver.v) < 2) {
       try { x(`ALTER TABLE players ADD COLUMN rh TEXT`); } catch (e) { /* 이미 있음 */ }
@@ -140,6 +149,7 @@ export class Ranking extends DurableObject {
     let improved = false;
     if (!old) { this.sql.exec('INSERT INTO scores(k,game,s,t,sus) VALUES(?,?,?,?,?)', k, game, score, now, sus); improved = true; }
     else if (score > old.s) { this.sql.exec('UPDATE scores SET s=?, t=?, sus=? WHERE k=? AND game=?', score, now, sus, k, game); improved = true; }
+    this.bump(k, game, score, now);
     const total = this.recalc(k);
     if (typeof av === 'string' && AVID.test(av)) this.sql.exec('UPDATE players SET av=?, seen=? WHERE k=?', av, now, k);
     else this.sql.exec('UPDATE players SET seen=? WHERE k=?', now, k);
@@ -163,6 +173,7 @@ export class Ranking extends DurableObject {
     }
     const now = Date.now();
     for (const [g, a] of agg) {
+      this.bump(k, g, a.mx, now);
       this.sql.exec('INSERT INTO gp(game,k,n,sec,sc,mx,last) VALUES(?,?,?,?,?,?,?) ON CONFLICT(game,k) DO UPDATE SET n=n+excluded.n, sec=sec+excluded.sec, sc=sc+excluded.sc, mx=MAX(mx,excluded.mx), last=excluded.last', g, k, a.n, a.sec, a.sc, a.mx, now);
     }
     if (cnt) {
@@ -170,6 +181,52 @@ export class Ranking extends DurableObject {
       this.sql.exec('UPDATE players SET seen=? WHERE k=?', now, k);
     }
     return { ok: 1, n: cnt };
+  }
+
+  /* 이번 주 / 오늘의 도전 최고 기록 갱신 */
+  bump(k, game, s, now) {
+    if (!(s > 0)) return;
+    const d = kst(now);
+    const up = (per) => this.sql.exec('INSERT INTO wk(per,k,game,s,t) VALUES(?,?,?,?,?) ON CONFLICT(per,k,game) DO UPDATE SET s=excluded.s, t=excluded.t WHERE excluded.s > wk.s', per, k, game, s, now);
+    up('W' + weekStart(now));
+    if (game === challengeOf(d)) up('D' + d);
+  }
+
+  /* 한 주의 종합 점수 순위 (진짜 플레이어만) */
+  weekTotals(per, n) {
+    const m = new Map();
+    for (const r of this.sql.exec('SELECT k, game, s FROM wk WHERE per=?', per)) if (PAR[r.game]) m.set(r.k, (m.get(r.k) || 0) + pts(r.game, r.s));
+    const all = [...m].map(([k, s]) => ({ k, s })).filter(r => r.s > 0).sort((a, b) => b.s - a.s || (a.k < b.k ? -1 : 1));
+    const out = [];
+    for (const r of all.slice(0, n)) {
+      const p = this.sql.exec('SELECT nick, av FROM players WHERE k=?', r.k).toArray()[0];
+      if (p) out.push({ k: r.k, n: p.nick, a: p.av, s: r.s });
+    }
+    return { rows: out, count: all.length };
+  }
+
+  /* 이번 주 순위표 + 오늘의 도전 순위표 + 지난주 1~3위 */
+  weekly(now) {
+    const w = weekStart(now), d = kst(now), ch = challengeOf(d), per = 'W' + w;
+    const boards = {};
+    for (const g of Object.keys(PAR)) boards[g] = this.sql.exec('SELECT p.nick AS n, p.av AS k, x.s AS s FROM wk x JOIN players p ON p.k=x.k WHERE x.per=? AND x.game=? ORDER BY x.s DESC, x.t ASC LIMIT 30', per, g).toArray();
+    const overall = this.weekTotals(per, 50).rows.map(r => ({ n: r.n, k: r.a, s: r.s }));
+    const dboard = this.sql.exec('SELECT p.nick AS n, p.av AS k, x.s AS s FROM wk x JOIN players p ON p.k=x.k WHERE x.per=? AND x.game=? ORDER BY x.s DESC, x.t ASC LIMIT 30', 'D' + d, ch).toArray();
+    const lw = prevWeek(w), top = this.weekTotals('W' + lw, 3).rows.map(r => ({ n: r.n, k: r.a, s: r.s }));
+    return { week: w, end: weekEndMs(w), day: d, ch, boards, overall, dboard, last: { week: lw, top } };
+  }
+
+  /* 지난주 1~3위 보상 (한 번만 받을 수 있어요. 둘 이상 참가한 주만) */
+  async wclaim(nick, key) {
+    const k = await this.auth(nick, key);
+    if (!k) return { err: 'auth' };
+    const week = prevWeek(weekStart(Date.now()));
+    if (this.sql.exec('SELECT 1 AS o FROM wclaim WHERE week=? AND k=?', week, k).toArray().length) return { ok: 1, none: 1 };
+    const t = this.weekTotals('W' + week, 3);
+    const i = t.rows.findIndex(r => r.k === k);
+    if (t.count < 2 || i < 0) return { ok: 1, none: 1 };
+    this.sql.exec('INSERT INTO wclaim(week,k,t) VALUES(?,?,?)', week, k, Date.now());
+    return { ok: 1, week, rank: i + 1, pts: WREWARD[i] };
   }
 
   async backup(nick, key, data) {
@@ -268,12 +325,13 @@ export class Ranking extends DurableObject {
       const k = String(a.nick || '').toLowerCase();
       if (!isGame(a.game)) return { err: 'game' };
       x('DELETE FROM scores WHERE k=? AND game=?', k, a.game);
+      x('DELETE FROM wk WHERE k=? AND game=?', k, a.game);
       return { ok: 1, total: this.recalc(k) };
     }
     if (op === 'delplayer') {
       const k = String(a.nick || '').toLowerCase();
       if (!x('SELECT 1 AS o FROM players WHERE k=?', k).toArray().length) return { err: 'none' };
-      for (const t of ['scores', 'devs', 'bk', 'gp', 'act', 'players']) x(`DELETE FROM ${t} WHERE k=?`, k);
+      for (const t of ['scores', 'devs', 'bk', 'gp', 'act', 'wk', 'wclaim', 'players']) x(`DELETE FROM ${t} WHERE k=?`, k);
       if (a.ban) x('INSERT INTO ban(k,t) VALUES(?,?) ON CONFLICT(k) DO NOTHING', k, now);
       return { ok: 1 };
     }
@@ -287,7 +345,7 @@ const json = (o, status = 200) => new Response(JSON.stringify(o), { status, head
 const ROUTES = {
   '/api/register': [600, 30], '/api/score': [600, 90], '/api/sync': [600, 90],
   '/api/plays': [5000, 90], '/api/backup': [16000, 40],
-  '/api/recovery': [600, 20], '/api/restore': [600, 15],
+  '/api/recovery': [600, 20], '/api/restore': [600, 15], '/api/wclaim': [600, 20],
 };
 
 export default {
@@ -301,6 +359,7 @@ export default {
         if (p === '/api/ping') return json({ ok: 1 });
         if (p === '/api/board') return json(await rk.board(url.searchParams.get('game') || ''));
         if (p === '/api/boards') return json(await rk.boards());
+        if (p === '/api/wk') return json(await rk.weekly(Date.now()));
         return json({ err: 'notfound' }, 404);
       }
       if (request.method !== 'POST') return json({ err: 'method' }, 405);
@@ -332,6 +391,7 @@ export default {
       if (p === '/api/backup') return json(await rk.backup(b.nick, b.key, b.data));
       if (p === '/api/recovery') return json(await rk.recovery(b.nick, b.key));
       if (p === '/api/restore') return json(await rk.restore(b.nick, b.code, b.key));
+      if (p === '/api/wclaim') return json(await rk.wclaim(b.nick, b.key));
       return json({ err: 'notfound' }, 404);
     } catch (e) {
       return json({ err: 'server' }, 500);
