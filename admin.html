@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>뿅뿅 월드 운영자</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--fg:#1f2433;--mut:#6b7285;--line:#dfe3ee;--acc:#5b5bf0;--bad:#d6334f;--ok:#1f9d63;--warn:#c98200;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#14161f;--card:#1d2030;--fg:#eceef7;--mut:#9aa1b8;--line:#2e3350;--acc:#8c8cff;--bad:#ff6b85;--ok:#4fd69b;--warn:#f0b43c;color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Noto Sans KR",sans-serif;padding:16px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1{font-size:1.25rem;margin:4px 0 0}
+h2{font-size:1.05rem;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.k{background:var(--bg);border-radius:10px;padding:10px}
+.k b{display:block;font-size:1.5rem;font-variant-numeric:tabular-nums}
+.k span{color:var(--mut);font-size:.82rem}
+.sc{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.9rem}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mut);font-weight:600;font-size:.8rem}
+input,button{font:inherit}
+input{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+button{padding:8px 12px;border:0;border-radius:8px;background:var(--acc);color:#fff;font-weight:600;cursor:pointer}
+button.s{padding:4px 9px;font-size:.8rem}
+button.bad{background:var(--bad)}
+button.gh{background:transparent;color:var(--fg);border:1px solid var(--line)}
+.row{display:flex;gap:8px}
+.mut{color:var(--mut);font-size:.85rem}
+.warn{color:var(--warn)}.bad-t{color:var(--bad)}.ok-t{color:var(--ok)}
+#msg{min-height:1.4em}
+</style>
+</head>
+<body>
+<main>
+  <h1>뿅뿅 월드 운영자</h1>
+  <section class="card" id="login">
+    <h2>운영자 키</h2>
+    <p class="mut">Cloudflare에 넣어 둔 ADMIN_KEY 값을 입력해요. 이 키를 아는 사람만 아래 내용을 볼 수 있어요.</p>
+    <div class="row"><input id="key" type="password" placeholder="운영자 키" autocomplete="off"><button id="go">열기</button></div>
+    <p id="msg" class="bad-t"></p>
+  </section>
+  <div id="app" hidden style="display:flex;flex-direction:column;gap:16px"></div>
+</main>
+<script>
+const NAMES={"whack": "두더지 잡기", "balloon": "풍선 팡", "flap": "팔랑팔랑", "tap": "연타왕", "simon": "따라해", "match": "짝꿍 찾기", "math": "번개 계산", "stroop": "색깔 헷갈려", "stop": "딱! 멈춰", "catch": "별 받기", "dodge": "운석 피해요", "stack": "와르르 탑", "rhythm": "콩콩 리듬", "brick": "뿅뿅 벽돌깨기", "snake": "꼬물꼬물", "order": "번호 찾기", "odd": "색깔 탐정", "run": "와다다 달리기", "g2048": "말랑 2048", "react": "번개 반응", "slice": "쓱싹 과일 베기", "cross": "깡총 길건너기", "cups": "컵 속 공 찾기", "rps": "이겨라 가위바위보", "seek": "숨은 친구 찾기", "flip": "뒤집어 달리기", "ten": "10 만들기", "jumpup": "콩콩 오르기", "orbit": "뱅글뱅글 피하기", "sort": "척척 분류"};
+const $=s=>document.querySelector(s);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let KEY='';try{KEY=sessionStorage.getItem('ppadm')||''}catch(e){}
+async function api(op,body){
+  const r=await fetch('/api/admin/'+op,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({key:KEY},body||{}))});
+  let j=null;try{j=await r.json()}catch(e){}
+  return {status:r.status,j};
+}
+const ago=t=>{const m=Math.round((Date.now()-t)/60000);if(m<1)return'방금';if(m<60)return m+'분 전';const h=Math.round(m/60);if(h<48)return h+'시간 전';return Math.round(h/24)+'일 전'};
+async function load(){
+  $('#msg').textContent='';
+  const s=await api('stats');
+  if(s.status===401){KEY='';try{sessionStorage.removeItem('ppadm')}catch(e){}$('#login').hidden=false;$('#app').hidden=true;$('#msg').textContent='키가 맞지 않아요';return}
+  if(s.status===404){$('#msg').textContent='운영자 기능이 아직 꺼져 있어요. Cloudflare에 ADMIN_KEY를 먼저 넣어 주세요.';return}
+  if(s.status===429){$('#msg').textContent='시도가 너무 많아요. 잠시 후에 다시 해 주세요.';return}
+  if(!s.j||!s.j.ok){$('#msg').textContent='불러오지 못했어요';return}
+  const [pl,fl]=await Promise.all([api('players'),api('flags')]);
+  try{sessionStorage.setItem('ppadm',KEY)}catch(e){}
+  $('#login').hidden=true;$('#app').hidden=false;
+  draw(s.j,pl.j&&pl.j.rows||[],fl.j&&fl.j.rows||[]);
+}
+function draw(S,P,F){
+  const d1=S.d1.base?Math.round(S.d1.ret/S.d1.base*100)+'%':'-';
+  const games=S.games.slice().sort((a,b)=>b.plays-a.plays);
+  const days=S.days.map(d=>`<tr><td>${d.day}</td><td>${d.players}</td><td>${d.plays}</td></tr>`).join('');
+  const gr=games.map(g=>{
+    const once=g.players?Math.round(g.once/g.players*100):0;
+    return `<tr><td>${esc(NAMES[g.game]||g.game)}</td><td>${g.plays}</td><td>${g.players}</td><td class="${g.players>=3&&once>=60?'warn':''}">${g.players?once+'%':'-'}</td><td>${g.players?Math.round(g.rep/g.players*100)+'%':'-'}</td><td>${g.avgSec}초</td><td>${g.plays?g.avgRatio+'%':'-'}</td></tr>`;
+  }).join('');
+  const fr=F.length?F.map(f=>`<tr><td>${esc(f.n)}</td><td>${esc(NAMES[f.game]||f.game)}</td><td>${f.s.toLocaleString('ko-KR')}</td><td>${(f.s/f.par).toFixed(1)}배</td><td><button class="s bad" data-ds="${esc(f.n)}|${f.game}">기록 삭제</button></td></tr>`).join(''):'<tr><td colspan="5" class="mut" style="text-align:left">의심 기록이 없어요</td></tr>';
+  const pr=P.map(p=>`<tr><td>${esc(p.n)}</td><td>${p.total}</td><td>${p.plays}</td><td>${ago(p.seen)}</td><td class="${p.sus?'bad-t':''}">${p.sus||''}</td><td><button class="s gh" data-dp="${esc(p.n)}">삭제</button> <button class="s bad" data-db="${esc(p.n)}">삭제+차단</button></td></tr>`).join('');
+  $('#app').innerHTML=`
+  <section class="card"><h2>요약</h2><div class="grid">
+    <div class="k"><b>${S.players}</b><span>가입한 사람</span></div>
+    <div class="k"><b>${S.withPlay}</b><span>플레이 기록 있는 사람</span></div>
+    <div class="k"><b>${S.new7}</b><span>최근 7일 새로 가입</span></div>
+    <div class="k"><b>${d1}</b><span>다음 날 다시 접속 (${S.d1.ret}/${S.d1.base})</span></div>
+    <div class="k"><b class="${S.flagged?'warn':''}">${S.flagged}</b><span>의심 기록</span></div>
+  </div><p class="mut" style="margin:10px 0 0">플레이 횟수와 접속자는 서버에 연결된 사람만 집계돼요. 날짜는 한국 시간이에요.</p></section>
+  <section class="card"><h2>최근 7일</h2><div class="sc"><table><tr><th>날짜</th><th>접속자</th><th>플레이 수</th></tr>${days}</table></div></section>
+  <section class="card"><h2>게임별</h2><div class="sc"><table><tr><th>게임</th><th>플레이</th><th>인원</th><th>1판만</th><th>3판 이상</th><th>평균 시간</th><th>기준 대비 점수</th></tr>${gr}</table></div><p class="mut" style="margin:10px 0 0">‘1판만’이 높은 게임은 한 번 하고 떠나는 사람이 많다는 뜻이에요(주황색은 60% 이상). 기준 대비 점수가 너무 낮거나 높으면 난이도를 손봐야 해요.</p></section>
+  <section class="card"><h2>의심 기록 (기준점의 6배 초과)</h2><div class="sc"><table><tr><th>닉네임</th><th>게임</th><th>점수</th><th>기준 대비</th><th></th></tr>${fr}</table></div></section>
+  <section class="card"><h2>플레이어 (${P.length}명)</h2><div class="sc"><table><tr><th>닉네임</th><th>종합</th><th>판수</th><th>마지막</th><th>의심</th><th></th></tr>${pr}</table></div><p id="amsg" class="mut" style="min-height:1.4em;margin:10px 0 0"></p></section>
+  <div><button class="gh" id="reload">새로고침</button> <button class="gh" id="out">나가기</button></div>`;
+}
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('button');if(!t)return;
+  const say=m=>{const a=$('#amsg');if(a)a.textContent=m};
+  if(t.id==='go'){KEY=$('#key').value.trim();if(KEY)load();return}
+  if(t.id==='reload'){load();return}
+  if(t.id==='out'){KEY='';try{sessionStorage.removeItem('ppadm')}catch(_){}location.reload();return}
+  if(t.dataset.ds){const [n,g]=t.dataset.ds.split('|');if(!confirm(n+'님의 '+(NAMES[g]||g)+' 기록을 삭제할까요?'))return;const r=await api('delscore',{nick:n,game:g});say(r.j&&r.j.ok?'삭제했어요':'실패했어요');load();return}
+  if(t.dataset.dp||t.dataset.db){const n=t.dataset.dp||t.dataset.db,ban=!!t.dataset.db;if(!confirm(n+'님의 모든 기록을 삭제'+(ban?'하고 이 닉네임을 다시 못 쓰게 막을까요?':'할까요?')))return;const r=await api('delplayer',{nick:n,ban});say(r.j&&r.j.ok?'삭제했어요':'실패했어요');load();return}
+});
+$('#key').addEventListener('keydown',e=>{if(e.key==='Enter')$('#go').click()});
+if(KEY)load();
+</script>
+</body>
+</html>

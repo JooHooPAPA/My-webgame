@@ -310,7 +310,7 @@ const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 
 /* ---------- 저장소 ---------- */
 const KEY='ppworld.v2';
-const DEF=()=>({nick:'',av:'cat',owned:['cat'],pts:0,earned:0,sound:true,best:{},plays:{},total:0,days:[],recs:0,buys:0,st:{},ach:{},key:'',reg:false,sent:{},avs:''});
+const DEF=()=>({nick:'',av:'cat',owned:['cat'],pts:0,earned:0,sound:true,best:{},plays:{},total:0,days:[],recs:0,buys:0,st:{},ach:{},key:'',reg:false,sent:{},avs:'',dp:{d:'',g:{}},pq:[],rc:'',rcSeen:false,bkAt:0,bkDirty:false});
 let store=DEF();
 try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&typeof o==='object')store=Object.assign(DEF(),o)}}catch(e){}
 if(!Array.isArray(store.owned)||!store.owned.includes('cat'))store.owned=['cat'].concat(Array.isArray(store.owned)?store.owned:[]);
@@ -413,8 +413,8 @@ const mix=(a,b,t)=>{const A=hex(a),B=hex(b);return '#'+A.map((v,i)=>Math.round(v
 const lt=(c,t)=>mix(c,'#ffffff',t),dk=(c,t)=>mix(c,INK,t);
 const WA=(s,a)=>s.replace(/^<(\w+) /,`<$1 ${a} `);
 const TIERS=[
-  {id:0,name:'일반',price:100,col:'#b9c2d6'},{id:1,name:'희귀',price:300,col:'#4fa8ff'},
-  {id:2,name:'영웅',price:700,col:'#9b6bff'},{id:3,name:'전설',price:1500,col:'#ffb020'},{id:4,name:'신화',price:3000,col:'#ff4fa3'}
+  {id:0,name:'일반',price:100,col:'#b9c2d6'},{id:1,name:'희귀',price:400,col:'#4fa8ff'},
+  {id:2,name:'영웅',price:1200,col:'#9b6bff'},{id:3,name:'전설',price:3500,col:'#ffb020'},{id:4,name:'신화',price:8000,col:'#ff4fa3'}
 ];
 const ELL='<ellipse cx="50" cy="58" rx="42" ry="35"/>';
 const BASES={
@@ -729,7 +729,7 @@ function maxStreak(){const a=store.days.slice().sort();let best=0,run=0,prev=nul
 const addPts=n=>{store.pts+=n;store.earned+=n};
 
 /* ---------- 업적 정의 (표 하나만 고치면 균형 조절 가능) ---------- */
-const TIER={e:{name:'쉬움',pts:50,col:'#7be8a8'},n:{name:'보통',pts:150,col:'#5bbcf5'},h:{name:'어려움',pts:500,col:'#a98bff'},v:{name:'매우 어려움',pts:1000,col:'#ff6fa5'},x:{name:'숨은 업적',pts:500,col:'#ffd23f'}};
+const TIER={e:{name:'쉬움',pts:30,col:'#7be8a8'},n:{name:'보통',pts:90,col:'#5bbcf5'},h:{name:'어려움',pts:300,col:'#a98bff'},v:{name:'매우 어려움',pts:600,col:'#ff6fa5'},x:{name:'숨은 업적',pts:300,col:'#ffd23f'}};
 const CATS=['시작과 성장','기록','수집과 포인트','게임별 도전','숨은 업적'];
 let C={};
 const tierHas=t=>store.owned.some(id=>(P.AV_MAP[id]||{}).tier===t)?1:0;
@@ -760,12 +760,12 @@ const DEFS=[
  A('g2048','게임별 도전','2048 달성','말랑 2048에서 2048 타일 만들기','h',()=>[st('tile_max'),2048]),
  A('react200','게임별 도전','번개 손가락','번개 반응 평균 200ms 이하','h',()=>[st('react_avg')>0&&st('react_avg')<=200?1:0,1,st('react_avg')?'내 최고 평균 '+st('react_avg')+'ms':'']),
  A('math30','게임별 도전','계산 천재','번개 계산에서 30연속 정답','n',()=>[st('math_streak'),30]),
- A('h_mole50','숨은 업적','두더지 전설','두더지 잡기에서 50콤보 달성','x',()=>[st('mole_combo'),50],500,1),
- A('h_flap50','숨은 업적','하늘의 지배자','팔랑팔랑에서 기둥 50개 통과','x',()=>[st('flap_pipes'),50],500,1),
- A('h_stop10','숨은 업적','완벽한 타이밍','딱! 멈춰 10번을 모두 완벽하게 맞추기','x',()=>[st('stop_perfect')?1:0,1],750,1),
- A('h_react180','숨은 업적','번개보다 빠르게','번개 반응 5라운드 모두 180ms 이하','x',()=>[st('react_all180')?1:0,1],750,1),
- A('h_4096','숨은 업적','4096의 벽','말랑 2048에서 4096 타일 만들기','x',()=>[st('tile_max'),4096],1000,1),
- A('h_all1','숨은 업적','모든 왕관','모든 게임에서 1위 하기','x',()=>[C.r1,C.G.length],1000,1)
+ A('h_mole50','숨은 업적','두더지 전설','두더지 잡기에서 50콤보 달성','x',()=>[st('mole_combo'),50],300,1),
+ A('h_flap50','숨은 업적','하늘의 지배자','팔랑팔랑에서 기둥 50개 통과','x',()=>[st('flap_pipes'),50],300,1),
+ A('h_stop10','숨은 업적','완벽한 타이밍','딱! 멈춰 10번을 모두 완벽하게 맞추기','x',()=>[st('stop_perfect')?1:0,1],450,1),
+ A('h_react180','숨은 업적','번개보다 빠르게','번개 반응 5라운드 모두 180ms 이하','x',()=>[st('react_all180')?1:0,1],450,1),
+ A('h_4096','숨은 업적','4096의 벽','말랑 2048에서 4096 타일 만들기','x',()=>[st('tile_max'),4096],600,1),
+ A('h_all1','숨은 업적','모든 왕관','모든 게임에서 1위 하기','x',()=>[C.r1,C.G.length],600,1)
 ];
 const byId={};DEFS.forEach(a=>byId[a.id]=a);
 
@@ -797,23 +797,35 @@ function claim(id){const s=store.ach[id],a=byId[id];if(!s||s.claimed||!a)return 
 function claimAll(){let n=0;claimable().forEach(a=>{n+=claim(a.id)});return n}
 
 /* ---------- 한 판이 끝났을 때 포인트 정산 ---------- */
-function finish(g,score){
+/* 포인트 균형표: 여기 숫자만 고치면 돼요 */
+const ECO={base:5,perf:8,rec:20,first:20,dayBonus:[20,25,30,40,45,50,60],fullPlays:5};
+const dstr=n=>new Date(n*864e5).toISOString().slice(0,10);
+function curStreak(){const s=new Set(store.days);let n=0,d=dnum(today());while(s.has(dstr(d))){n++;d--}return n}
+function finish(g,score,dur){
   const id=g.id,prev=store.best[id]||0,played=store.plays[id]||0,td=today();
-  const b={base:0,ach:0,rec:0,day:0,first:0};
+  const b={base:0,ach:0,rec:0,day:0,first:0,half:0,streak:0};
   const firstToday=!store.days.includes(td);
   const broke=score>0&&prev>0&&score>prev;
   if(score>0){
-    b.base=10;b.ach=Math.round(Math.min(2,score/g.par)*12.5);
-    if(broke)b.rec=20;
-    if(firstToday)b.day=20;
-    if(!played)b.first=30;
+    if(!store.dp||store.dp.d!==td)store.dp={d:td,g:{}};
+    const n=store.dp.g[id]||0;store.dp.g[id]=n+1;
+    const half=n>=ECO.fullPlays;      /* 같은 게임 하루 6번째 판부터 절반 */
+    const k=half?.5:1;
+    b.half=half?1:0;
+    b.base=Math.round(ECO.base*k);b.ach=Math.round(Math.min(2,score/g.par)*ECO.perf*k);
+    if(broke)b.rec=ECO.rec;
+    if(!played)b.first=ECO.first;
     store.plays[id]=played+1;store.total=(store.total||0)+1;
-    if(firstToday)store.days.push(td);
+    if(firstToday){store.days.push(td);b.streak=curStreak();b.day=ECO.dayBonus[Math.min(b.streak,ECO.dayBonus.length)-1]}
     if(score>prev)store.best[id]=score;
     if(broke)store.recs=(store.recs||0)+1;
   }
   const total=b.base+b.ach+b.rec+b.day+b.first;
   if(total)addPts(total);
+  /* 서버에 보낼 플레이 기록(게임, 점수, 걸린 시간) */
+  if(!Array.isArray(store.pq))store.pq=[];
+  store.pq.push({g:id,s:Math.max(0,Math.round(score)),d:Math.max(0,Math.min(3600,Math.round(dur||0))),n:(store.plays[id]||0)});
+  if(store.pq.length>200)store.pq.splice(0,store.pq.length-200);
   save();
   if(P.netFlush)setTimeout(P.netFlush,0);
   return{score,prev,isNew:broke,firstPlay:score>0&&!played,b,total,newly:checkAch()};
@@ -2567,7 +2579,8 @@ function endGame(G){
   if(G.over)return;G.over=true;
   const sc=Math.round(G.score);
   sfx(sc>0?'win':'lose');banner('끝!');
-  setTimeout(()=>{if(cur===G){stop();onResult&&onResult(G.game,sc)}},1100);
+  const dur=G.t0?Math.max(0,Math.round((performance.now()-G.t0-(G.pausedMs||0))/1000)):0;
+  setTimeout(()=>{if(cur===G){stop();onResult&&onResult(G.game,sc,dur)}},1100);
 }
 function stop(){
   if(cur){unbind(cur);cur.dead=true}
@@ -2576,11 +2589,11 @@ function stop(){
 }
 function pause(force){
   const G=cur;if(!G||G.over||G.starting||P.$('#pausem'))return;
-  G.paused=true;G.frozen=true;
+  G.paused=true;G.frozen=true;G.pAt=performance.now();
   const m=document.createElement('div');m.className='modal';m.id='pausem';
   m.innerHTML=`<div class="sheet"><h2>잠깐 멈춤</h2><p>${G.game.name}</p><div class="btns"><button class="btn mint" id="pResume">계속하기</button><button class="btn white" id="pRetry">처음부터</button><button class="btn pink" id="pExit">나가기</button></div></div>`;
   P.$('#app').appendChild(m);
-  P.$('#pResume').onclick=()=>{sfx('click');G.paused=false;G.frozen=false;last=performance.now();m.remove()};
+  P.$('#pResume').onclick=()=>{sfx('click');G.paused=false;G.frozen=false;last=performance.now();G.pausedMs=(G.pausedMs||0)+(last-(G.pAt||last));m.remove()};
   P.$('#pRetry').onclick=()=>{sfx('click');m.remove();play(G.game)};
   P.$('#pExit').onclick=()=>{sfx('click');m.remove();stop();P.go('hub')};
 }
@@ -2601,7 +2614,7 @@ function play(g){
   const step=()=>{
     if(cur!==G)return;
     if(n>0){banner(String(n),'');sfx('tick');n--;setTimeout(step,800)}
-    else{banner('시작!');sfx('coin');G.starting=false;G.frozen=G.paused;last=performance.now();setTimeout(()=>{if(cur===G&&!G.over)banner('')},600)}
+    else{banner('시작!');sfx('coin');G.starting=false;G.t0=performance.now();G.pausedMs=0;G.frozen=G.paused;last=performance.now();setTimeout(()=>{if(cur===G&&!G.over)banner('')},600)}
   };
   setTimeout(step,250);
 }
@@ -2659,6 +2672,7 @@ function build(){
       <div class="cnt" id="nCnt">0/6</div><p class="err" id="nErr"></p>
       <p class="hint">한글, 영어, 숫자로 2~6글자. 한 번 정하면 바꿀 수 없어요!</p>
       <button class="btn big mint" id="nOk" disabled>다음</button>
+      <button class="btn sm white" id="nRestore" style="margin-top:.8rem">이미 하던 계정이 있어요 (복구 코드)</button>
     </div>
   </section>
   <section id="s-hub" class="screen" hidden>
@@ -2683,7 +2697,7 @@ function build(){
   <section id="s-prof" class="screen" hidden>
     <header class="scr-head"><div class="wrap"><button class="btn sm white" id="fBack" aria-label="뒤로">←</button><h2>내 프로필</h2></div></header>
     <div class="scroll"><div class="wrap"><div class="pcard" id="pCard"></div>
-      <div class="ptabs"><button class="ptab" data-t="av" aria-pressed="true">아바타</button><button class="ptab" data-t="ach" aria-pressed="false">업적<i class="dot sm" id="pDot" hidden></i></button></div>
+      <div class="ptabs"><button class="ptab" data-t="av" aria-pressed="true">아바타</button><button class="ptab" data-t="ach" aria-pressed="false">업적<i class="dot sm" id="pDot" hidden></i></button><button class="ptab" data-t="rc" aria-pressed="false">복구</button></div>
       <div id="pBody"></div></div></div>
   </section>
   <section id="s-shop" class="screen" hidden>
@@ -2762,8 +2776,8 @@ $('#pBack').onclick=()=>{sfx('click');P.pauseGame()};
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&curScreen==='play')P.pauseGame()});
 
 /* 결과 */
-P.setResultHandler((g,score)=>{
-  const R=P.finish(g,score);
+P.setResultHandler((g,score,playSec)=>{
+  const R=P.finish(g,score,playSec);
   const rk=P.rankOf(g,score),mood=rk<=3?'cool':score>0?'happy':'sad';
   const msg=score<=0?'다음엔 꼭 해낼 수 있어요!':rk===1?'1등! 전설이 나타났다!':rk<=3?'대단해요! 시상대에 올랐어요!':rk<=5?'멋져요! 거의 다 왔어요!':'좋아요! 한 번 더 도전해볼까요?';
   go('result');
@@ -2771,13 +2785,14 @@ P.setResultHandler((g,score)=>{
   if(b.base)rows.push(['플레이',b.base]);
   if(b.ach)rows.push(['점수 달성도',b.ach]);
   if(b.rec)rows.push(['신기록',b.rec]);
-  if(b.day)rows.push(['오늘 첫 플레이',b.day]);
+  if(b.day)rows.push([b.streak>1?'연속 '+b.streak+'일째 출석':'오늘 첫 플레이',b.day]);
   if(b.first)rows.push(['첫 도전 보너스',b.first]);
   const brk=rows.length?`<div class="brk">${rows.map((r,i)=>`<div class="r" style="--d:${.5+i*.22}s"><span>${r[0]}</span><b>+${r[1]}</b></div>`).join('')}<div class="tot" id="rtot" style="--d:${.5+rows.length*.22}s"><span>얻은 포인트</span><b><i class="coin">P</i> +${R.total}</b></div></div><div class="wal" id="wal" style="--d:${.5+rows.length*.22}s"><span>내 포인트</span><b><i class="coin">P</i> <span id="walv">${fmt(store.pts-R.total)}</span>P</b></div>`:`<p class="hint">점수가 0이면 포인트가 없어요.</p>`;
+  const half=b.half?`<p class="hint" style="margin:.2rem 0 0">이 게임을 오늘 많이 해서 기본 보상이 절반이에요</p>`:'';
   const ach=R.newly.length?`<div class="achn">업적 달성! ${R.newly.map(a=>a.hid?'숨은 업적 «'+a.name+'»':'«'+a.name+'»').join(', ')}<br><small>프로필에서 보상을 받을 수 있어요</small></div>`:'';
   const badge=R.isNew?`<div class="nrb"><i class="rays"></i><span class="nrt">신기록!</span><svg class="tw t1" viewBox="-10 -10 20 20"><path d="M0-9Q0 0 9 0Q0 0 0 9Q0 0-9 0Q0 0 0-9Z" fill="#fff" stroke="#2a1f3d" stroke-width="1.2"/></svg><svg class="tw t2" viewBox="-10 -10 20 20"><path d="M0-9Q0 0 9 0Q0 0 0 9Q0 0-9 0Q0 0 0-9Z" fill="#ffd23f" stroke="#2a1f3d" stroke-width="1.2"/></svg><svg class="tw t3" viewBox="-10 -10 20 20"><path d="M0-9Q0 0 9 0Q0 0 0 9Q0 0-9 0Q0 0 0-9Z" fill="#fff" stroke="#2a1f3d" stroke-width="1.2"/></svg></div>`:'';
   const r=$('#s-result');
-  r.innerHTML=`<div class="sheet res">${badge}${frame(store.av,76,mood,true,'bigav')}<h2>${g.name}</h2><div class="score-big" id="rsc">0</div><p>이 점수는 라이벌 중에서 <b>${rk}위</b></p><p style="font-size:1rem">${msg}</p>${brk}${ach}<div class="btns"><button class="btn mint big" id="rAgain">다시 하기</button></div><div class="btns"><button class="btn white" id="rHub">게임 목록</button><button class="btn pink" id="rRank">순위 보기</button></div></div>`;
+  r.innerHTML=`<div class="sheet res">${badge}${frame(store.av,76,mood,true,'bigav')}<h2>${g.name}</h2><div class="score-big" id="rsc">0</div><p>이 점수는 라이벌 중에서 <b>${rk}위</b></p><p style="font-size:1rem">${msg}</p>${brk}${half}${ach}<div class="btns"><button class="btn mint big" id="rAgain">다시 하기</button></div><div class="btns"><button class="btn white" id="rHub">게임 목록</button><button class="btn pink" id="rRank">순위 보기</button></div></div>`;
   let t0=performance.now();const dur=Math.min(1200,300+score*2);
   const cnt=n=>{const k=Math.min(1,(n-t0)/dur);$('#rsc')&&($('#rsc').textContent=fmt(score*(1-Math.pow(1-k,3))));if(k<1&&curScreen==='result')requestAnimationFrame(cnt)};
   requestAnimationFrame(cnt);
@@ -2922,9 +2937,56 @@ function renderAch(){
   });
   $('#pBody').innerHTML=h;
 }
+/* ---------- 복구 코드 ---------- */
+const fmCode=c=>c.length===10?c.slice(0,5)+'-'+c.slice(5):c;
+const CODE_CSS='font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800;font-size:1.8rem;letter-spacing:.1em;text-align:center;background:#fffdf7;border:4px solid '+INK+';border-radius:18px;padding:.7rem .3rem;margin:.5rem 0 .8rem;user-select:all;-webkit-user-select:all';
+function copyText(t){
+  const done=()=>P.toast('복사했어요!');
+  const fb=()=>{try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0;left:-999px';document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();done()}catch(e){P.toast('길게 눌러서 직접 복사해 주세요')}};
+  try{navigator.clipboard.writeText(t).then(done,fb)}catch(e){fb()}
+}
+function renderRc(){
+  const code=store.rc;
+  $('#pBody').innerHTML=`<p class="note" style="margin:0 0 6px">폰을 바꾸거나 앱을 지워도, 이 코드로 닉네임·포인트·아바타·업적을 되찾을 수 있어요. 다른 사람에게 알려주면 안 돼요!</p>${code?`<div style="${CODE_CSS}">${fmCode(code)}</div><div style="text-align:center"><button class="btn mint" id="rcCopy">복사하기</button></div><p class="note" style="margin-top:12px">새 폰에서는 처음 화면의 ‘이미 하던 계정이 있어요’를 눌러 닉네임과 이 코드를 넣으면 돼요.</p>`:`<div style="${CODE_CSS};font-size:1.1rem;letter-spacing:0;opacity:.7">${P.NET.on&&store.reg?'코드를 만들고 있어요...':'인터넷에 연결되면 만들어져요'}</div>`}<p class="note" style="margin:14px 0 36px">게임을 더 재미있게 만들려고 플레이 횟수와 점수 같은 기록을 합계로 집계해요.</p>`;
+  if(!code&&P.netRecovery)P.netRecovery().then(c=>{if(c&&P.profTab==='rc'&&P.screen()==='prof')renderRc()});
+}
+/* 코드가 처음 만들어졌을 때 한 번 알려줘요 */
+P.rcShowNew=()=>{
+  if(!store.rc||store.rcSeen||P.screen()!=='hub'||document.querySelector('#app .modal'))return;
+  const m=document.createElement('div');m.className='modal';
+  m.innerHTML=`<div class="sheet"><h2>복구 코드가 생겼어요</h2><p class="how">폰을 바꾸거나 앱을 지워도 이 코드로 기록을 되찾을 수 있어요. 캡처하거나 메모해 두세요!</p><div style="${CODE_CSS};width:100%;box-sizing:border-box">${fmCode(store.rc)}</div><div class="btns"><button class="btn white" id="rcC2">복사</button><button class="btn mint" id="rcOk2">확인했어요</button></div><p class="hint">나중에 프로필의 ‘복구’ 탭에서 다시 볼 수 있어요.</p></div>`;
+  app.appendChild(m);
+  $('#rcC2').onclick=()=>{sfx('click');copyText(store.rc)};
+  $('#rcOk2').onclick=()=>{sfx('good');store.rcSeen=true;save();m.remove()};
+};
+/* 새 폰에서 닉네임 + 복구 코드로 불러오기 */
+function openRestore(){
+  sfx('click');
+  const m=document.createElement('div');m.className='modal';
+  m.innerHTML=`<div class="sheet"><h2>기록 불러오기</h2><p class="how">쓰던 닉네임과 복구 코드를 넣어 주세요.</p><input class="txt" id="rsNick" maxlength="6" placeholder="닉네임" aria-label="닉네임" autocomplete="off" autocapitalize="off" spellcheck="false"><input class="txt" id="rsCode" maxlength="12" placeholder="복구 코드 10자리" aria-label="복구 코드" autocomplete="off" autocapitalize="characters" spellcheck="false" style="margin-top:.5rem;letter-spacing:.08em"><p class="err" id="rsErr"></p><div class="btns"><button class="btn white" id="rsNo">취소</button><button class="btn mint" id="rsGo">불러오기</button></div></div>`;
+  app.appendChild(m);
+  $('#rsNo').onclick=()=>{sfx('click');m.remove()};
+  $('#rsGo').onclick=async()=>{
+    const nick=$('#rsNick').value.trim(),code=$('#rsCode').value.trim();
+    const er=t=>{$('#rsErr').textContent=t;sfx('bad')};
+    if(!/^[가-힣A-Za-z0-9]{2,6}$/.test(nick))return er('닉네임을 확인해 주세요');
+    if(code.replace(/[^A-Za-z0-9]/g,'').length!==10)return er('복구 코드는 10자리예요');
+    const b=$('#rsGo');b.disabled=true;b.textContent='확인 중...';$('#rsErr').textContent='';
+    const r=await P.netRestore(nick,code);
+    b.disabled=false;b.textContent='불러오기';
+    if(!r.ok){
+      return er(r.fail?'서버에 연결하지 못했어요. 인터넷을 확인해 주세요':r.err==='locked'?'틀린 횟수가 많아서 잠시 막혔어요. 10분 뒤에 다시 해 주세요':r.err==='slow'?'잠시 후에 다시 눌러 주세요':'닉네임이나 복구 코드가 맞지 않아요');
+    }
+    m.remove();sfx('win');P.checkAch();P.go('hub');
+    P.toast(r.backup?r.nick+'님, 다시 만나서 반가워요!':r.nick+'님의 순위 기록만 불러왔어요');
+    if(P.netFlush)P.netFlush();
+  };
+}
+$('#nRestore').onclick=openRestore;
+
 function renderProf(){
   renderCard();tabs();
-  if(P.profTab==='ach'){P.achSeen();renderAch()}else renderAvatars();
+  if(P.profTab==='ach'){P.achSeen();renderAch()}else if(P.profTab==='rc')renderRc();else renderAvatars();
   P.refreshDot();
 }
 P.onShow.prof=renderProf;
@@ -2934,6 +2996,7 @@ $('#pBody').addEventListener('click',e=>{
   const t=e.target.closest('.atile');
   if(t){P.equip(t.dataset.id);sfx('pop');renderProf();return}
   if(e.target.closest('#toShop')){sfx('click');P.go('shop');return}
+  if(e.target.closest('#rcCopy')){sfx('click');copyText(store.rc);return}
   const c=e.target.closest('[data-claim]');
   if(c){const n=P.claim(c.dataset.claim);if(n){sfx('coin');P.toast('+'+fmt(n)+'P 받았어요!')}renderProf();return}
   if(e.target.closest('#claimAll')){const n=P.claimAll();if(n){sfx('coin');P.toast('+'+fmt(n)+'P 받았어요!')}renderProf()}
@@ -3051,6 +3114,9 @@ P.netFlush=async()=>{
       else if(r.err==='auth'){store.reg=false;save();break}
       else break;
     }
+    await flushPlays();
+    if(!store.rc)P.netRecovery();
+    P.netBackup();
     P.netRefresh(true);
   }finally{flushing=false}
 };
@@ -3075,11 +3141,80 @@ let syncing=false;
 P.netTick=async()=>{
   if(!NET.on||!store.nick)return;
   P.netRefresh();
+  P.netBackup();
+  if(store.rc&&!store.rcSeen&&P.rcShowNew)P.rcShowNew();
+  else if(!store.rc&&store.reg)P.netRecovery();
   if(!store.reg||store.avs===store.av||syncing)return;
   syncing=true;
   const r=await call('/api/sync',{nick:store.nick,key:store.key,av:store.av});
   if(r&&r.ok){store.avs=store.av;save()}
   syncing=false;
+};
+
+/* 플레이 기록(몇 번 했는지, 얼마나 했는지)을 모아서 가끔 보내요 */
+let lastPlays=0,sendingPlays=false;
+async function flushPlays(force){
+  if(!store.reg||!Array.isArray(store.pq)||!store.pq.length||sendingPlays)return;
+  const now=Date.now();
+  if(!force&&store.pq.length<8&&now-lastPlays<25000)return;
+  sendingPlays=true;lastPlays=now;
+  try{
+    const ev=store.pq.slice(0,50);
+    const r=await call('/api/plays',{nick:store.nick,key:store.key,ev});
+    if(r&&r.ok){store.pq.splice(0,ev.length);save()}
+    else if(r&&r.err==='auth'){store.reg=false;save()}
+    else if(r&&r.err==='ev'){store.pq=[];save()}
+  }finally{sendingPlays=false}
+}
+P.netPlays=flushPlays;
+
+/* 내 포인트·아바타·업적을 서버에 백업해요 (복구 코드로 되살릴 때 써요) */
+let lastBk=0,lastSig='',bking=false;
+const bkData=()=>({av:store.av,owned:store.owned,pts:store.pts,earned:store.earned,total:store.total,recs:store.recs,buys:store.buys,best:store.best,plays:store.plays,days:(store.days||[]).slice(-400),st:store.st,ach:store.ach,sound:store.sound});
+P.netBackup=async force=>{
+  if(!NET.on||!store.reg||!store.nick||bking)return;
+  const now=Date.now();if(!force&&now-lastBk<60000)return;
+  const d=bkData(),sig=JSON.stringify(d);if(sig===lastSig)return;
+  bking=true;lastBk=now;
+  try{
+    const r=await call('/api/backup',{nick:store.nick,key:store.key,data:d},9000);
+    if(r&&r.ok)lastSig=sig;else if(r&&r.err==='auth'){store.reg=false;save()}
+  }finally{bking=false}
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&store.reg){P.netBackup(true);flushPlays(true)}});
+
+/* 복구 코드 만들기 (한 번만) */
+let rcing=false;
+P.netRecovery=async()=>{
+  if(store.rc||!NET.on||!store.reg||!store.nick||rcing)return store.rc||'';
+  rcing=true;
+  try{
+    const r=await call('/api/recovery',{nick:store.nick,key:store.key});
+    if(r&&r.ok&&r.code){store.rc=r.code;store.rcSeen=false;save();if(P.rcShowNew)setTimeout(P.rcShowNew,700)}
+  }finally{rcing=false}
+  return store.rc||'';
+};
+
+/* 새 폰에서 닉네임 + 복구 코드로 기록 불러오기 */
+P.netRestore=async(nick,code)=>{
+  await NET.ready;
+  if(!NET.on)return{fail:1};
+  const key=hex();
+  const r=await call('/api/restore',{nick,code,key},9000);
+  if(!r)return{fail:1};
+  if(!r.ok)return{err:r.err||'bad'};
+  const bk=r.backup||{},obj=o=>(o&&typeof o==='object')?o:{};
+  store.nick=r.nick;store.key=key;store.reg=true;
+  store.rc=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');store.rcSeen=true;
+  store.owned=Array.isArray(bk.owned)&&bk.owned.length?bk.owned.slice():['cat'];if(!store.owned.includes('cat'))store.owned.unshift('cat');
+  const av=bk.av||r.av;store.av=store.owned.includes(av)?av:'cat';
+  store.pts=bk.pts||0;store.earned=bk.earned||0;store.total=bk.total||0;store.recs=bk.recs||0;store.buys=bk.buys||0;
+  const best=Object.assign({},obj(bk.best));for(const g in obj(r.best))best[g]=Math.max(best[g]||0,r.best[g]);
+  store.best=best;store.plays=obj(bk.plays);store.days=Array.isArray(bk.days)?bk.days:[];store.st=obj(bk.st);store.ach=obj(bk.ach);
+  store.sent=Object.assign({},obj(r.best));store.avs=store.av;store.dp={d:'',g:{}};store.pq=[];
+  if(bk.sound===false)store.sound=false;
+  save();
+  return{ok:1,nick:r.nick,backup:!!r.backup};
 };
 
 /* 시작: 서버가 있으면 등록 확인 -> 기록 올리기 -> 순위 불러오기 */

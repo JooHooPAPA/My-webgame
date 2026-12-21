@@ -1,39 +1,102 @@
-/* 뿅뿅 월드 순위 서버: Cloudflare Worker + Durable Object(SQLite)
-   - 게임 파일(index.html)은 Workers 정적 파일로, /api/* 만 이 코드가 처리해요. */
+/* 뿅뿅 월드 서버: Cloudflare Worker + Durable Object(SQLite)
+   - 게임 파일(index.html)은 Workers 정적 파일로, /api/* 만 이 코드가 처리해요.
+   - 순위, 복구 코드, 백업, 익명 플레이 통계, 운영자 도구(ADMIN_KEY 필요) */
 import { DurableObject } from 'cloudflare:workers';
-import { PAR, RESERVED } from './games.js';
+import { PAR, RESERVED, capOf, SUS } from './games.js';
 
 const NICK = /^[가-힣A-Za-z0-9]{2,6}$/;
 const HEX = /^[0-9a-f]{32}$/;
 const AVID = /^[A-Za-z0-9_-]{1,24}$/;
+const KEYID = /^[A-Za-z0-9_]{1,24}$/;
+const DAY = /^\d{4}-\d\d-\d\d$/;
+const ALPHA = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const pts = (game, s) => Math.round(Math.min(2.5, s / PAR[game]) * 100);
 const sha = async (t) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
+const kst = (ms) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10); /* 한국 날짜 */
+const isGame = (g) => typeof g === 'string' && Object.prototype.hasOwnProperty.call(PAR, g);
+const int = (v, max) => (Number.isFinite(v) ? Math.max(0, Math.min(max, Math.floor(v))) : 0);
+const makeCode = () => { const a = new Uint8Array(10); crypto.getRandomValues(a); return [...a].map(x => ALPHA[x % 32]).join(''); };
+const normCode = (c) => (typeof c === 'string' ? c.toUpperCase().replace(/[^A-Z0-9]/g, '') : '');
+
+/* 백업 데이터는 허용한 항목만 골라서 저장해요 */
+function cleanBackup(d) {
+  if (!d || typeof d !== 'object') return null;
+  const o = {};
+  o.av = typeof d.av === 'string' && AVID.test(d.av) ? d.av : 'cat';
+  o.owned = (Array.isArray(d.owned) ? d.owned : []).filter(x => typeof x === 'string' && AVID.test(x)).slice(0, 80);
+  for (const k of ['pts', 'earned']) o[k] = int(d[k], 1e9);
+  for (const k of ['total', 'recs', 'buys']) o[k] = int(d[k], 1e7);
+  o.best = {}; o.plays = {};
+  for (const g of Object.keys(PAR)) {
+    if (d.best && Number.isFinite(d.best[g]) && d.best[g] > 0) o.best[g] = Math.min(capOf(g), Math.floor(d.best[g]));
+    if (d.plays && Number.isFinite(d.plays[g]) && d.plays[g] > 0) o.plays[g] = int(d.plays[g], 1e7);
+  }
+  o.days = (Array.isArray(d.days) ? d.days : []).filter(x => typeof x === 'string' && DAY.test(x)).slice(-500);
+  o.st = {};
+  if (d.st && typeof d.st === 'object') for (const k of Object.keys(d.st).slice(0, 80)) if (KEYID.test(k) && Number.isFinite(d.st[k])) o.st[k] = Math.max(0, Math.min(1e9, d.st[k]));
+  o.ach = {};
+  if (d.ach && typeof d.ach === 'object') for (const k of Object.keys(d.ach).slice(0, 120)) {
+    const a = d.ach[k];
+    if (KEYID.test(k) && a && typeof a === 'object') o.ach[k] = { t: int(a.t, 4e12), claimed: !!a.claimed, seen: !!a.seen };
+  }
+  o.sound = d.sound !== false;
+  return o;
+}
 
 export class Ranking extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
     this.hits = new Map();
-    this.sql.exec(`CREATE TABLE IF NOT EXISTS players(k TEXT PRIMARY KEY, nick TEXT NOT NULL, h TEXT NOT NULL, av TEXT NOT NULL DEFAULT 'cat', total INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, seen INTEGER NOT NULL)`);
-    this.sql.exec(`CREATE TABLE IF NOT EXISTS scores(k TEXT NOT NULL, game TEXT NOT NULL, s INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY(k, game))`);
-    this.sql.exec(`CREATE INDEX IF NOT EXISTS sc_game ON scores(game, s DESC, t ASC)`);
-    this.sql.exec(`CREATE INDEX IF NOT EXISTS pl_total ON players(total DESC, created ASC)`);
+    this.fails = new Map();
+    const x = (q, ...a) => this.sql.exec(q, ...a);
+    x(`CREATE TABLE IF NOT EXISTS players(k TEXT PRIMARY KEY, nick TEXT NOT NULL, h TEXT NOT NULL, av TEXT NOT NULL DEFAULT 'cat', total INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, seen INTEGER NOT NULL)`);
+    x(`CREATE TABLE IF NOT EXISTS scores(k TEXT NOT NULL, game TEXT NOT NULL, s INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY(k, game))`);
+    x(`CREATE INDEX IF NOT EXISTS sc_game ON scores(game, s DESC, t ASC)`);
+    x(`CREATE INDEX IF NOT EXISTS pl_total ON players(total DESC, created ASC)`);
+    x(`CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT)`);
+    /* 1차 업데이트에서 추가된 표와 칸 */
+    x(`CREATE TABLE IF NOT EXISTS devs(k TEXT NOT NULL, h TEXT NOT NULL, added INTEGER NOT NULL, PRIMARY KEY(k, h))`);
+    x(`CREATE TABLE IF NOT EXISTS bk(k TEXT PRIMARY KEY, data TEXT NOT NULL, t INTEGER NOT NULL)`);
+    x(`CREATE TABLE IF NOT EXISTS gp(game TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, sec INTEGER NOT NULL DEFAULT 0, sc INTEGER NOT NULL DEFAULT 0, mx INTEGER NOT NULL DEFAULT 0, last INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(game, k))`);
+    x(`CREATE TABLE IF NOT EXISTS act(day TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(day, k))`);
+    x(`CREATE TABLE IF NOT EXISTS ban(k TEXT PRIMARY KEY, t INTEGER NOT NULL)`);
+    const ver = x(`SELECT v FROM meta WHERE k='schema'`).toArray()[0];
+    if (!ver || Number(ver.v) < 2) {
+      try { x(`ALTER TABLE players ADD COLUMN rh TEXT`); } catch (e) { /* 이미 있음 */ }
+      try { x(`ALTER TABLE scores ADD COLUMN sus INTEGER NOT NULL DEFAULT 0`); } catch (e) { /* 이미 있음 */ }
+      x(`INSERT INTO meta(k,v) VALUES('schema','2') ON CONFLICT(k) DO UPDATE SET v='2'`);
+    }
   }
 
-  /* 같은 주소에서 1분에 쓰기 요청 40번까지 */
-  limit(ip) {
-    const now = Date.now(), a = (this.hits.get(ip) || []).filter(t => now - t < 60000);
-    a.push(now); this.hits.set(ip, a);
-    if (this.hits.size > 2000) for (const [k, v] of this.hits) if (!v.length || now - v[v.length - 1] > 60000) this.hits.delete(k);
-    return a.length <= 40;
+  /* 같은 주소에서 1분에 정해진 횟수까지 (종류별로 따로 셈) */
+  limit(ip, bucket, max) {
+    const now = Date.now(), key = bucket + '|' + ip, a = (this.hits.get(key) || []).filter(t => now - t < 60000);
+    a.push(now); this.hits.set(key, a);
+    if (this.hits.size > 3000) for (const [k, v] of this.hits) if (!v.length || now - v[v.length - 1] > 60000) this.hits.delete(k);
+    return a.length <= max;
+  }
+
+  /* 틀린 시도가 쌓이면 잠깐 막아요 (복구 코드 / 운영자 키) */
+  locked(id, max, win) {
+    const now = Date.now(), a = (this.fails.get(id) || []).filter(t => now - t < win);
+    this.fails.set(id, a);
+    return a.length >= max;
+  }
+  failed(id) {
+    const a = this.fails.get(id) || []; a.push(Date.now()); this.fails.set(id, a);
+    if (this.fails.size > 2000) { const now = Date.now(); for (const [k, v] of this.fails) if (!v.length || now - v[v.length - 1] > 3600e3) this.fails.delete(k); }
   }
 
   async auth(nick, key) {
     if (typeof nick !== 'string' || typeof key !== 'string' || !HEX.test(key)) return null;
     const k = nick.toLowerCase();
     const row = this.sql.exec('SELECT k, h FROM players WHERE k=?', k).toArray()[0];
-    if (!row || row.h !== await sha(key)) return null;
-    return row.k;
+    if (!row) return null;
+    const h = await sha(key);
+    if (row.h === h) return row.k;
+    if (this.sql.exec('SELECT 1 AS o FROM devs WHERE k=? AND h=?', k, h).toArray().length) return row.k;
+    return null;
   }
 
   async register(nick, key, av) {
@@ -42,8 +105,12 @@ export class Ranking extends DurableObject {
     if (typeof av !== 'string' || !AVID.test(av)) av = 'cat';
     const k = nick.toLowerCase();
     if (RESERVED.some(n => n.toLowerCase() === k)) return { err: 'taken' };
+    if (this.sql.exec('SELECT 1 AS o FROM ban WHERE k=?', k).toArray().length) return { err: 'taken' };
     const h = await sha(key), row = this.sql.exec('SELECT h FROM players WHERE k=?', k).toArray()[0];
-    if (row) return row.h === h ? { ok: 1, again: 1 } : { err: 'taken' };
+    if (row) {
+      if (row.h === h || this.sql.exec('SELECT 1 AS o FROM devs WHERE k=? AND h=?', k, h).toArray().length) return { ok: 1, again: 1 };
+      return { err: 'taken' };
+    }
     const now = Date.now();
     this.sql.exec('INSERT INTO players(k,nick,h,av,total,created,seen) VALUES(?,?,?,?,0,?,?)', k, nick, h, av, now, now);
     return { ok: 1 };
@@ -56,20 +123,90 @@ export class Ranking extends DurableObject {
     return { ok: 1 };
   }
 
+  recalc(k) {
+    let total = 0;
+    for (const r of this.sql.exec('SELECT game, s FROM scores WHERE k=?', k)) if (PAR[r.game]) total += pts(r.game, r.s);
+    this.sql.exec('UPDATE players SET total=? WHERE k=?', total, k);
+    return total;
+  }
+
   async score(nick, key, av, game, score) {
     const k = await this.auth(nick, key);
     if (!k) return { err: 'auth' };
-    if (!Object.prototype.hasOwnProperty.call(PAR, game)) return { err: 'game' };
-    if (!Number.isInteger(score) || score < 1 || score > PAR[game] * 40) return { err: 'score' };
-    const now = Date.now(), old = this.sql.exec('SELECT s FROM scores WHERE k=? AND game=?', k, game).toArray()[0];
+    if (!isGame(game)) return { err: 'game' };
+    if (!Number.isInteger(score) || score < 1 || score > capOf(game)) return { err: 'score' };
+    const now = Date.now(), sus = score > PAR[game] * SUS ? 1 : 0;
+    const old = this.sql.exec('SELECT s FROM scores WHERE k=? AND game=?', k, game).toArray()[0];
     let improved = false;
-    if (!old) { this.sql.exec('INSERT INTO scores(k,game,s,t) VALUES(?,?,?,?)', k, game, score, now); improved = true; }
-    else if (score > old.s) { this.sql.exec('UPDATE scores SET s=?, t=? WHERE k=? AND game=?', score, now, k, game); improved = true; }
-    let total = 0;
-    for (const r of this.sql.exec('SELECT game, s FROM scores WHERE k=?', k)) if (PAR[r.game]) total += pts(r.game, r.s);
-    this.sql.exec('UPDATE players SET total=?, seen=?' + (typeof av === 'string' && AVID.test(av) ? ', av=?' : '') + ' WHERE k=?', ...[total, now, ...(typeof av === 'string' && AVID.test(av) ? [av] : []), k]);
+    if (!old) { this.sql.exec('INSERT INTO scores(k,game,s,t,sus) VALUES(?,?,?,?,?)', k, game, score, now, sus); improved = true; }
+    else if (score > old.s) { this.sql.exec('UPDATE scores SET s=?, t=?, sus=? WHERE k=? AND game=?', score, now, sus, k, game); improved = true; }
+    const total = this.recalc(k);
+    if (typeof av === 'string' && AVID.test(av)) this.sql.exec('UPDATE players SET av=?, seen=? WHERE k=?', av, now, k);
+    else this.sql.exec('UPDATE players SET seen=? WHERE k=?', now, k);
     const best = this.sql.exec('SELECT s FROM scores WHERE k=? AND game=?', k, game).one().s;
     return { ok: 1, improved, best, total };
+  }
+
+  /* 플레이 기록(몇 번 했는지, 얼마나 했는지)을 합계로만 쌓아요 */
+  async plays(nick, key, ev) {
+    const k = await this.auth(nick, key);
+    if (!k) return { err: 'auth' };
+    if (!Array.isArray(ev)) return { err: 'ev' };
+    const agg = new Map();
+    let cnt = 0;
+    for (const e of ev.slice(0, 50)) {
+      if (!e || typeof e !== 'object' || !isGame(e.g)) continue;
+      const s = Number.isFinite(e.s) ? Math.max(0, Math.min(capOf(e.g), Math.floor(e.s))) : 0, d = int(e.d, 3600);
+      const a = agg.get(e.g) || { n: 0, sec: 0, sc: 0, mx: 0 };
+      a.n++; a.sec += d; a.sc += s; a.mx = Math.max(a.mx, s);
+      agg.set(e.g, a); cnt++;
+    }
+    const now = Date.now();
+    for (const [g, a] of agg) {
+      this.sql.exec('INSERT INTO gp(game,k,n,sec,sc,mx,last) VALUES(?,?,?,?,?,?,?) ON CONFLICT(game,k) DO UPDATE SET n=n+excluded.n, sec=sec+excluded.sec, sc=sc+excluded.sc, mx=MAX(mx,excluded.mx), last=excluded.last', g, k, a.n, a.sec, a.sc, a.mx, now);
+    }
+    if (cnt) {
+      this.sql.exec('INSERT INTO act(day,k,n) VALUES(?,?,?) ON CONFLICT(day,k) DO UPDATE SET n=n+excluded.n', kst(now), k, cnt);
+      this.sql.exec('UPDATE players SET seen=? WHERE k=?', now, k);
+    }
+    return { ok: 1, n: cnt };
+  }
+
+  async backup(nick, key, data) {
+    const k = await this.auth(nick, key);
+    if (!k) return { err: 'auth' };
+    const d = cleanBackup(data);
+    if (!d) return { err: 'data' };
+    this.sql.exec('INSERT INTO bk(k,data,t) VALUES(?,?,?) ON CONFLICT(k) DO UPDATE SET data=excluded.data, t=excluded.t', k, JSON.stringify(d), Date.now());
+    return { ok: 1 };
+  }
+
+  /* 복구 코드: 서버에는 코드의 해시만 저장하고, 코드 자체는 만든 순간 한 번만 알려줘요 */
+  async recovery(nick, key) {
+    const k = await this.auth(nick, key);
+    if (!k) return { err: 'auth' };
+    const code = makeCode();
+    this.sql.exec('UPDATE players SET rh=? WHERE k=?', await sha('rc|' + k + '|' + code), k);
+    return { ok: 1, code };
+  }
+
+  /* 새 폰에서: 닉네임 + 복구 코드 -> 이 기기의 새 열쇠를 등록하고 기록을 돌려줘요 */
+  async restore(nick, code, key) {
+    if (typeof nick !== 'string' || !NICK.test(nick) || typeof key !== 'string' || !HEX.test(key)) return { err: 'bad' };
+    const k = nick.toLowerCase(), c = normCode(code);
+    if (this.locked('rs|' + k, 8, 600e3)) return { err: 'locked' };
+    const row = this.sql.exec('SELECT k, nick, av, rh FROM players WHERE k=?', k).toArray()[0];
+    if (!row || !row.rh || c.length !== 10 || row.rh !== await sha('rc|' + k + '|' + c)) { this.failed('rs|' + k); return { err: 'bad' }; }
+    const now = Date.now();
+    this.sql.exec('INSERT INTO devs(k,h,added) VALUES(?,?,?) ON CONFLICT(k,h) DO NOTHING', k, await sha(key), now);
+    this.sql.exec('DELETE FROM devs WHERE k=? AND h NOT IN (SELECT h FROM devs WHERE k=? ORDER BY added DESC LIMIT 5)', k, k);
+    this.sql.exec('UPDATE players SET seen=? WHERE k=?', now, k);
+    const best = {};
+    for (const r of this.sql.exec('SELECT game, s FROM scores WHERE k=?', k)) best[r.game] = r.s;
+    const b = this.sql.exec('SELECT data FROM bk WHERE k=?', k).toArray()[0];
+    let backup = null;
+    if (b) { try { backup = JSON.parse(b.data); } catch (e) { backup = null; } }
+    return { ok: 1, nick: row.nick, av: row.av, best, backup };
   }
 
   rows(game, n) {
@@ -77,7 +214,7 @@ export class Ranking extends DurableObject {
   }
 
   board(game) {
-    if (!Object.prototype.hasOwnProperty.call(PAR, game)) return { err: 'game' };
+    if (!isGame(game)) return { err: 'game' };
     return { rows: this.rows(game, 50) };
   }
 
@@ -88,9 +225,70 @@ export class Ranking extends DurableObject {
     const overall = this.sql.exec('SELECT nick AS n, av AS k, total AS s FROM players WHERE total>0 ORDER BY total DESC, created ASC LIMIT 50').toArray();
     return { boards, overall };
   }
+
+  /* ---------- 운영자 전용 (키 확인은 바깥에서 끝낸 뒤 불려요) ---------- */
+  adminLocked(ip) { return this.locked('ad|' + ip, 8, 600e3); }
+  adminFail(ip) { this.failed('ad|' + ip); }
+
+  admin(op, a) {
+    const x = (q, ...p) => this.sql.exec(q, ...p);
+    const now = Date.now();
+    if (op === 'stats') {
+      const one = (q, ...p) => x(q, ...p).toArray()[0] || {};
+      const players = one('SELECT COUNT(*) c FROM players').c;
+      const withPlay = one('SELECT COUNT(DISTINCT k) c FROM act').c;
+      const new7 = one('SELECT COUNT(*) c FROM players WHERE created>?', now - 7 * 864e5).c;
+      const days = [];
+      for (let i = 0; i < 7; i++) {
+        const d = kst(now - i * 864e5), r = one('SELECT COUNT(*) p, COALESCE(SUM(n),0) n FROM act WHERE day=?', d);
+        days.push({ day: d, players: r.p, plays: r.n });
+      }
+      const d1 = one(`WITH f AS (SELECT k, MIN(day) d FROM act GROUP BY k)
+        SELECT COUNT(*) base, COALESCE(SUM(CASE WHEN EXISTS(SELECT 1 FROM act a WHERE a.k=f.k AND a.day=date(f.d,'+1 day')) THEN 1 ELSE 0 END),0) ret
+        FROM f WHERE d<=date(?, '-1 day')`, kst(now));
+      const gm = new Map(x(`SELECT game, SUM(n) plays, COUNT(*) players, SUM(sec) sec, SUM(sc) sc, SUM(CASE WHEN n=1 THEN 1 ELSE 0 END) once, SUM(CASE WHEN n>=3 THEN 1 ELSE 0 END) rep FROM gp GROUP BY game`).toArray().map(r => [r.game, r]));
+      const games = Object.keys(PAR).map(g => {
+        const r = gm.get(g) || { plays: 0, players: 0, sec: 0, sc: 0, once: 0, rep: 0 };
+        return { game: g, plays: r.plays, players: r.players, avgSec: r.plays ? Math.round(r.sec / r.plays) : 0, avgRatio: r.plays ? Math.round(r.sc / r.plays / PAR[g] * 100) : 0, once: r.once, rep: r.rep };
+      });
+      const flagged = one('SELECT COUNT(*) c FROM scores WHERE sus=1').c;
+      return { ok: 1, players, withPlay, new7, days, d1: { base: d1.base || 0, ret: d1.ret || 0 }, games, flagged };
+    }
+    if (op === 'players') {
+      return { ok: 1, rows: x(`SELECT p.nick n, p.av av, p.total total, p.created created, p.seen seen, (SELECT COUNT(*) FROM scores s WHERE s.k=p.k) sc, (SELECT COUNT(*) FROM scores s WHERE s.k=p.k AND s.sus=1) sus, (SELECT COALESCE(SUM(n),0) FROM gp WHERE gp.k=p.k) plays FROM players p ORDER BY p.seen DESC LIMIT 300`).toArray() };
+    }
+    if (op === 'flags') {
+      return { ok: 1, rows: x(`SELECT p.nick n, s.game game, s.s s, s.t t FROM scores s JOIN players p ON p.k=s.k WHERE s.sus=1 ORDER BY s.t DESC LIMIT 200`).toArray().map(r => ({ ...r, par: PAR[r.game] })) };
+    }
+    if (op === 'scores') {
+      const k = String(a.nick || '').toLowerCase();
+      return { ok: 1, rows: x('SELECT game, s, sus FROM scores WHERE k=? ORDER BY game', k).toArray() };
+    }
+    if (op === 'delscore') {
+      const k = String(a.nick || '').toLowerCase();
+      if (!isGame(a.game)) return { err: 'game' };
+      x('DELETE FROM scores WHERE k=? AND game=?', k, a.game);
+      return { ok: 1, total: this.recalc(k) };
+    }
+    if (op === 'delplayer') {
+      const k = String(a.nick || '').toLowerCase();
+      if (!x('SELECT 1 AS o FROM players WHERE k=?', k).toArray().length) return { err: 'none' };
+      for (const t of ['scores', 'devs', 'bk', 'gp', 'act', 'players']) x(`DELETE FROM ${t} WHERE k=?`, k);
+      if (a.ban) x('INSERT INTO ban(k,t) VALUES(?,?) ON CONFLICT(k) DO NOTHING', k, now);
+      return { ok: 1 };
+    }
+    return { err: 'op' };
+  }
 }
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+
+/* 요청 종류별: [본문 최대 글자, 1분에 허용 횟수] */
+const ROUTES = {
+  '/api/register': [600, 30], '/api/score': [600, 90], '/api/sync': [600, 90],
+  '/api/plays': [5000, 90], '/api/backup': [16000, 40],
+  '/api/recovery': [600, 20], '/api/restore': [600, 15],
+};
 
 export default {
   async fetch(request, env) {
@@ -106,15 +304,34 @@ export default {
         return json({ err: 'notfound' }, 404);
       }
       if (request.method !== 'POST') return json({ err: 'method' }, 405);
+      const ip = request.headers.get('cf-connecting-ip') || 'x';
+      const isAdmin = p.startsWith('/api/admin/');
+      const rule = isAdmin ? [1500, 120] : ROUTES[p];
+      if (!rule) return json({ err: 'notfound' }, 404);
       const text = await request.text();
-      if (text.length > 2000) return json({ err: 'big' }, 413);
+      if (text.length > rule[0]) return json({ err: 'big' }, 413);
       let b; try { b = JSON.parse(text); } catch { return json({ err: 'json' }, 400); }
       if (!b || typeof b !== 'object') return json({ err: 'json' }, 400);
-      const ip = request.headers.get('cf-connecting-ip') || 'x';
-      if (!(await rk.limit(ip))) return json({ err: 'slow' }, 429);
+      if (!(await rk.limit(ip, isAdmin ? 'admin' : p, rule[1]))) return json({ err: 'slow' }, 429);
+
+      if (isAdmin) {
+        /* 운영자 키는 Cloudflare 설정(ADMIN_KEY 비밀값)에만 있어요. 없으면 이 기능은 꺼진 채로 있어요. */
+        if (typeof env.ADMIN_KEY !== 'string' || env.ADMIN_KEY.length < 8) return json({ err: 'notfound' }, 404);
+        if (await rk.adminLocked(ip)) return json({ err: 'slow' }, 429);
+        if (typeof b.key !== 'string' || (await sha('adm|' + b.key)) !== (await sha('adm|' + env.ADMIN_KEY))) {
+          await rk.adminFail(ip);
+          return json({ err: 'auth' }, 401);
+        }
+        return json(await rk.admin(p.slice('/api/admin/'.length), b));
+      }
+
       if (p === '/api/register') return json(await rk.register(b.nick, b.key, b.av));
       if (p === '/api/score') return json(await rk.score(b.nick, b.key, b.av, b.game, b.score));
       if (p === '/api/sync') return json(await rk.sync(b.nick, b.key, b.av));
+      if (p === '/api/plays') return json(await rk.plays(b.nick, b.key, b.ev));
+      if (p === '/api/backup') return json(await rk.backup(b.nick, b.key, b.data));
+      if (p === '/api/recovery') return json(await rk.recovery(b.nick, b.key));
+      if (p === '/api/restore') return json(await rk.restore(b.nick, b.code, b.key));
       return json({ err: 'notfound' }, 404);
     } catch (e) {
       return json({ err: 'server' }, 500);
