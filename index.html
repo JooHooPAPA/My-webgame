@@ -23,8 +23,8 @@
 :root{--ink:#2a1f3d;--sky:#8fd6ff;--sky2:#c8eeff;--pink:#ff6fa5;--sun:#ffd23f;--mint:#3ddc97;--grape:#7b5cff;--tang:#ff8a3d;--paper:#fffdf7;--font:'Jua','Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;color-scheme:light}
 [hidden]{display:none!important}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
-body{margin:0;font-family:var(--font);color:var(--ink);background:var(--sky);overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:manipulation;font-size:16px}
+html,body{height:100%;overscroll-behavior:none}
+body{margin:0;font-family:var(--font);color:var(--ink);background:var(--sky);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;font-size:16px}
 button{font-family:inherit}
 #app{position:relative;height:100%;overflow:hidden;background:radial-gradient(circle,rgba(255,255,255,.55) 3px,transparent 4px) 0 0/38px 38px,linear-gradient(var(--sky),var(--sky2))}
 .screen{position:absolute;inset:0;display:flex;flex-direction:column;animation:scr .35s ease-out}
@@ -197,6 +197,10 @@ input.txt:focus-visible{outline:4px dashed var(--grape);outline-offset:2px}
 .pcard .tx{min-width:0;display:flex;flex-direction:column;gap:.15rem}
 .pcard .nm{font-size:1.5rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pcard .sb{font-size:1rem;opacity:.85}
+.setrow{display:flex;align-items:center;gap:.8rem;background:var(--paper);border:4px solid var(--ink);border-radius:20px;box-shadow:0 5px 0 var(--ink);padding:.6rem .8rem;margin:0 0 14px}
+.setrow .tx{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}
+.setrow .tx b{font-weight:400;font-size:1.2rem}
+.setrow .tx span{font-size:.85rem;opacity:.75}
 .ptabs{display:flex;gap:.6rem;margin:16px 0 12px}
 .ptab{position:relative;flex:1;font-size:1.2rem;padding:.4em 0;background:var(--paper);border:4px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink);cursor:pointer;color:var(--ink)}
 .ptab[aria-pressed=true]{background:var(--grape);color:#fff;transform:translateY(2px);box-shadow:0 2px 0 var(--ink)}
@@ -208,6 +212,9 @@ input.txt:focus-visible{outline:4px dashed var(--grape);outline-offset:2px}
 .atile .tag{position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:var(--mint);border:3px solid var(--ink);border-radius:999px;font-size:.75rem;padding:0 .5em;white-space:nowrap}
 .atile .price{display:inline-flex;align-items:center;gap:.25em;background:var(--sun);border:3px solid var(--ink);border-radius:999px;padding:0 .55em;font-size:.9rem}
 .atile .own{font-size:.85rem;opacity:.7}
+.atile .tag.hot{background:#ff5a6e;color:#fff}
+.atile.soon .buddy{filter:brightness(0);opacity:.28}
+.atile.soon{background:#ece9f5}
 .atile .lock{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;background:var(--paper);border:3px solid var(--ink);display:grid;place-items:center}
 .atile .lock svg{width:12px;height:12px}
 .tierh{display:flex;align-items:center;gap:.6rem;margin:10px 0 12px;font-size:1.25rem}
@@ -309,6 +316,17 @@ input.txt:focus-visible{outline:4px dashed var(--grape);outline-offset:2px}
 .res .nx{font-size:.86rem;margin:.1rem 0 0;line-height:1.35}
 @media(max-height:700px){#s-result{padding:30px 0 16px}#s-result .sheet.res .bigav{transform:scale(.72);margin:-12px 0}#s-result .sheet.res h2{font-size:1.3rem}#s-result .sheet.res .score-big{font-size:2.8rem}}
 </style>
+<style>.cardsWrap,.scroll,#s-result,.sheet{overscroll-behavior:contain}
+/* 손맛: 점수판 튕김, 화면 번쩍, 반짝이, 돌파 알림 */
+#pScore.bump{animation:bump .22s ease-out}
+@keyframes bump{0%{transform:scale(1)}35%{transform:scale(1.2) rotate(-2deg)}100%{transform:scale(1)}}
+.gflash{position:absolute;inset:0;z-index:4;pointer-events:none;border-radius:inherit;animation:gfl .3s ease-out forwards}
+@keyframes gfl{from{opacity:1}to{opacity:0}}
+.fsp{position:absolute;z-index:5;pointer-events:none;width:.62em;height:.62em;border-radius:50%;border:.13em solid var(--ink);animation:spk .5s ease-out forwards}
+@keyframes spk{0%{transform:translate(-50%,-50%) scale(1);opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.3);opacity:0}}
+#ov .big.mile{font-size:min(10vw,2.7rem);-webkit-text-stroke:.16em var(--ink);animation:mile 1.4s ease-out forwards;white-space:nowrap;margin-top:-30vh}
+@keyframes mile{0%{transform:scale(.4);opacity:0}15%{transform:scale(1.25);opacity:1}28%{transform:scale(1)}80%{opacity:1}100%{transform:scale(1);opacity:0}}
+@media(prefers-reduced-motion:reduce){#pScore.bump,.gflash,.fsp{animation:none}}</style>
 <div id="app"></div><script>
 (()=>{
 'use strict';
@@ -324,7 +342,7 @@ const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 
 /* ---------- 저장소 ---------- */
 const KEY='ppworld.v2';
-const DEF=()=>({nick:'',av:'cat',owned:['cat'],pts:0,earned:0,sound:true,best:{},plays:{},total:0,days:[],recs:0,buys:0,st:{},ach:{},key:'',reg:false,sent:{},avs:'',dp:{d:'',g:{}},pq:[],rc:'',rcSeen:false,bkAt:0,bkDirty:false,dc:{d:'',n:0},wchk:''});
+const DEF=()=>({nick:'',av:'cat',owned:['cat'],pts:0,earned:0,sound:true,best:{},plays:{},total:0,days:[],recs:0,buys:0,st:{},ach:{},key:'',reg:false,sent:{},avs:'',dp:{d:'',g:{}},pq:[],rc:'',rcSeen:false,bkAt:0,bkDirty:false,dc:{d:'',n:0},wchk:'',sseen:'',vib:true});
 let store=DEF();
 try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&typeof o==='object')store=Object.assign(DEF(),o)}}catch(e){}
 if(!Array.isArray(store.owned)||!store.owned.includes('cat'))store.owned=['cat'].concat(Array.isArray(store.owned)?store.owned:[]);
@@ -354,7 +372,11 @@ const SFX={
   thud:()=>tone(120,.12,'triangle',.08,-50),
   swap:()=>{tone(220,.28,'sawtooth',.035,700);[523,659,880].forEach((f,i)=>tone(f,.16,'triangle',.06,0,.22+i*.09));tone(1318,.28,'square',.035,0,.5)}
 };
-const sfx=n=>{try{SFX[n]&&SFX[n]()}catch(e){}};
+/* 진동: 효과음과 같은 순간에 짧게 울려요 (프로필 > 설정에서 끌 수 있어요) */
+const VIB={pop:8,good:12,coin:10,thud:22,bad:30,win:[18,40,18,40,70],lose:[60,50,100],swap:[16,30,16,30,50]};
+let lastVib=0;
+const vib=n=>{try{const v=VIB[n];if(!v||!store.vib||!navigator.vibrate||document.hidden||(navigator.userActivation&&!navigator.userActivation.hasBeenActive))return;const t=performance.now();if(t-lastVib<30)return;lastVib=t;navigator.vibrate(v)}catch(e){}};
+const sfx=n=>{try{SFX[n]&&SFX[n]()}catch(e){}vib(n)};
 
 /* ---------- 캐릭터(SVG) ---------- */
 const KINDS=['cat','bunny','bear','slime','ghost','robot','chick'];
@@ -432,7 +454,8 @@ const lt=(c,t)=>mix(c,'#ffffff',t),dk=(c,t)=>mix(c,INK,t);
 const WA=(s,a)=>s.replace(/^<(\w+) /,`<$1 ${a} `);
 const TIERS=[
   {id:0,name:'일반',price:100,col:'#b9c2d6'},{id:1,name:'희귀',price:400,col:'#4fa8ff'},
-  {id:2,name:'영웅',price:1200,col:'#9b6bff'},{id:3,name:'전설',price:3500,col:'#ffb020'},{id:4,name:'신화',price:8000,col:'#ff4fa3'}
+  {id:2,name:'영웅',price:1200,col:'#9b6bff'},{id:3,name:'전설',price:3500,col:'#ffb020'},{id:4,name:'신화',price:8000,col:'#ff4fa3'},
+  {id:5,name:'한정',price:1500,col:'#ff5a6e'}
 ];
 const ELL='<ellipse cx="50" cy="58" rx="42" ry="35"/>';
 const BASES={
@@ -554,7 +577,18 @@ P.ACC={
  king:({top:T})=>({b:`<path d="M20 66 Q4 92 12 108 L88 108 Q96 92 80 66Z" fill="#e63950"/>`,
    f:`<ellipse cx="50" cy="91" rx="31" ry="7" fill="#fff3c4"/><path d="M36 ${T+11} L34 ${T-7} L43 ${T+1} L50 ${T-11} L57 ${T+1} L66 ${T-7} L64 ${T+11}Z" fill="#ffd23f"/><circle cx="50" cy="${T-2}" r="2.8" fill="#ff4d6d" stroke-width="2"/><circle cx="41" cy="${T+5}" r="2.2" fill="#5bbcf5" stroke-width="1.8"/><circle cx="59" cy="${T+5}" r="2.2" fill="#5bbcf5" stroke-width="1.8"/>`}),
  flame:()=>({b:`<path d="M24 34 Q14 8 32 -2 Q32 14 43 14 Q42 -6 58 -10 Q55 10 66 11 Q77 2 79 -4 Q88 20 76 36Z" fill="#ff7a2e"/><path d="M40 28 Q36 12 50 4 Q52 16 61 20 Q63 28 56 32Z" fill="#ffd23f" stroke-width="3"/>`}),
- ice:({top:T})=>({f:`<path d="M32 ${T+4} L35 ${T-20} L42 ${T-3} L50 ${T-27} L58 ${T-3} L65 ${T-20} L68 ${T+4}Z" fill="#b8ecff"/><path d="M45 ${T-3} L50 ${T-19} M38 ${T} L36 ${T-12}" stroke="#fff" stroke-width="2.4" fill="none"/>`})
+ ice:({top:T})=>({f:`<path d="M32 ${T+4} L35 ${T-20} L42 ${T-3} L50 ${T-27} L58 ${T-3} L65 ${T-20} L68 ${T+4}Z" fill="#b8ecff"/><path d="M45 ${T-3} L50 ${T-19} M38 ${T} L36 ${T-12}" stroke="#fff" stroke-width="2.4" fill="none"/>`}),
+ /* ---- 연말 한정 ---- */
+ santa:({top:T})=>({f:`<path d="M26 ${T+6} C24 ${T-18} 42 ${T-36} 66 ${T-32} C80 ${T-30} 88 ${T-18} 88 ${T-6} C80 ${T-17} 70 ${T-14} 70 ${T+6}Z" fill="#e63950"/><path d="M40 ${T-12} Q46 ${T-24} 58 ${T-26}" fill="none" stroke="#ff8a9b" stroke-width="3" opacity=".8"/><rect x="21" y="${T+1}" width="58" height="13" rx="6.5" fill="#fff"/><circle cx="88" cy="${T-5}" r="8" fill="#fff"/>`}),
+ reindeer:({top:T,y})=>{const an='M36 '+(T+5)+' Q30 '+(T-10)+' 36 '+(T-22)+' M33 '+(T-6)+' Q24 '+(T-8)+' 20 '+(T-17)+' M35 '+(T-15)+' Q43 '+(T-17)+' 45 '+(T-27);
+   const m=`<g fill="none" stroke-linecap="round"><path d="${an}" stroke="${INK}" stroke-width="11"/><path d="${an}" stroke="#b07a45" stroke-width="5"/></g>`;
+   return{b:m+mir(m),t:`<ellipse cx="50" cy="${y+9.5}" rx="8" ry="6.4" fill="#ff3d4f" stroke-width="3"/><circle cx="47.5" cy="${y+7.5}" r="2" fill="#fff" stroke="none" opacity=".85"/>`}},
+ snowman:({top:T,y})=>({f:`<rect x="31" y="${T-29}" width="38" height="30" rx="4" fill="#3a3358"/><rect x="31" y="${T-8}" width="38" height="7" fill="#e63950" stroke-width="3"/><rect x="22" y="${T-1}" width="56" height="9" rx="4.5" fill="#3a3358"/>`,
+   t:`<path d="M47 ${y+4} L76 ${y+9.5} L47 ${y+14}Z" fill="#ff8a3d" stroke-width="3.4"/><path d="M52 ${y+7} L64 ${y+9} M52 ${y+10.5} L63 ${y+11}" stroke="#d6601a" stroke-width="1.6" fill="none"/><path d="M62 85 L68 106 L82 100 L74 82Z" fill="#e63950" stroke-width="3.6"/><path d="M69 96 L77 93" stroke="#fff" stroke-width="2.4" fill="none"/>`}),
+ sheep:({top:T})=>{const W=[[13,40,13],[20,24,13],[36,15,13],[52,12,13],[68,15,13],[82,25,13],[88,42,12],[9,60,11],[91,61,11]];
+   return{b:W.map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#fffaf2"/>`).join(''),
+   f:`<g stroke="none" fill="#fffaf2">${W.slice(1,7).map(([x,y,r])=>`<circle cx="${x}" cy="${y+3}" r="${r-3.5}"/>`).join('')}</g><path d="M34 ${T+7} L58 ${T-26} L68 ${T+7}Z" fill="#ffd23f" stroke-width="3.6"/><path d="M40 ${T+1} L63 ${T-8} M45 ${T-9} L61 ${T-19}" stroke="#ff4d6d" stroke-width="3.2" fill="none"/><circle cx="58" cy="${T-29}" r="5.4" fill="#ff4d6d" stroke-width="2.6"/>`,
+   t:`<ellipse cx="9" cy="48" rx="9" ry="5.2" fill="#ffcfae" transform="rotate(26 9 48)"/><ellipse cx="91" cy="48" rx="9" ry="5.2" fill="#ffcfae" transform="rotate(-26 91 48)"/>`}}
 };
 P.BASES.penguin.sclera=1;
 const SPK=[[6,16,6],[98,22,5],[2,74,4],[102,64,6]];
@@ -586,10 +620,32 @@ const L=[
  {id:'galaxy',name:'은하 유령',tier:4,base:'ghost',c:'#7b5cff',glin:1,grad:[[0,'#a68bff'],[.55,'#6a4fd0'],[1,'#34288a']],aura:'#9b6bff',sparkle:SPK,
    inner:circles([[24,26,1.6],[70,20,1.4],[80,40,1.8],[30,62,1.4],[60,74,1.6],[22,84,1.3],[76,80,1.5],[48,16,1.3]],'#fff')+`<path d="M68 58 Q60 62 62 72 Q72 70 74 60 Q70 64 68 58Z" fill="#ffe66b" stroke="none"/>`},
  {id:'flame',name:'불꽃 정령',tier:4,base:'slime',c:'#ff8a3d',grad:[[0,'#fff3a0'],[.45,'#ffb020'],[1,'#ff4d2e']],acc:['flame'],aura:'#ff9f3d',sparkle:SPK.slice(0,3)},
- {id:'ice',name:'얼음 여왕 토끼',tier:4,base:'bunny',c:'#d9f3ff',grad:[[0,'#ffffff'],[.45,'#d9f3ff'],[1,'#8fd0f0']],acc:['ice'],aura:'#aee6ff',sparkle:SPK}
+ {id:'ice',name:'얼음 여왕 토끼',tier:4,base:'bunny',c:'#d9f3ff',grad:[[0,'#ffffff'],[.45,'#d9f3ff'],[1,'#8fd0f0']],acc:['ice'],aura:'#aee6ff',sparkle:SPK},
+ /* ---- 기간 한정 (season = 아래 SEASONS 표의 키) ---- */
+ {id:'santa',name:'산타 고양이',tier:5,season:'xmas',base:'cat',c:'#ffb36b',tail:'cat',acc:['santa'],sparkle:SPK.slice(0,2)},
+ {id:'reindeer',name:'루돌프 곰',tier:5,season:'xmas',base:'bear',c:'#c98b5a',acc:['reindeer'],sparkle:SPK.slice(1,3)},
+ {id:'snowman',name:'눈사람',tier:5,season:'xmas',base:'round',c:'#ffffff',grad:[[0,'#ffffff'],[.5,'#f2fbff'],[1,'#bfe6f7']],hand:'#8a5a30',acc:['snowman'],my:72,mw:6,
+   inner:'<path d="M0 74 Q50 92 100 74 L100 88 Q50 106 0 88Z" fill="#e63950" stroke="none"/><path d="M0 81 Q50 99 100 81" fill="none" stroke="#fff" stroke-width="2.6" stroke-dasharray="7 6"/>',sparkle:SPK.slice(0,2)},
+ {id:'sheep',name:'새해 양',tier:5,season:'ny',base:'round',c:'#fffaf2',acc:['sheep'],inner:'<ellipse cx="50" cy="60" rx="32" ry="27" fill="#ffe1c9" stroke="none"/>',sparkle:SPK.slice(0,2)}
 ];
 L.forEach(a=>{a.price=a.id==='cat'?0:P.TIERS[a.tier].price});
 P.defAvatars(L);
+/* 기간 한정 아바타: 한국 시간 기준 from~to(마지막 날 포함)에만 살 수 있어요. 끝난 뒤에도 산 사람은 계속 가져요. 날짜만 고치면 기간이 바뀌어요 */
+P.SEASONS={xmas:{name:'크리스마스',from:'2026-12-21',to:'2027-01-03'},ny:{name:'새해',from:'2026-12-28',to:'2027-01-10'}};
+const dn=s=>Date.parse(s+'T00:00:00Z')/864e5;
+P.seasonState=a=>{
+  if(!a||!a.season)return{st:'perm'};
+  const S=P.SEASONS[a.season];if(!S)return{st:'ended'};
+  const t=dn(P.kstDay());
+  if(t<dn(S.from))return{st:'soon',S,days:dn(S.from)-t};
+  if(t>dn(S.to))return{st:'ended',S};
+  return{st:'on',S,left:dn(S.to)-t+1};
+};
+/* 지금 열려 있는 한정 시즌들의 이름표(없으면 ''), 아직 안 산 한정 아바타가 있는지 */
+P.seasonKey=()=>Object.keys(P.SEASONS).filter(k=>P.AVATARS.some(a=>a.season===k&&P.seasonState(a).st==='on')).join(',');
+P.shopNew=()=>{const k=P.seasonKey();return !!k&&P.store.sseen!==k&&P.AVATARS.some(a=>a.season&&P.seasonState(a).st==='on'&&!P.store.owned.includes(a.id))};
+P.seasonLeftTxt=ss=>ss.st==='on'?(ss.left<=1?'오늘까지!':ss.left+'일 남음'):'';
+P.seasonOpenTxt=ss=>{const[,m,d]=ss.S.from.split('-').map(Number);return m+'월 '+d+'일에 열려요'};
 })();
 /* 게임별 배경(한 번 그려서 저장해 두고 매 프레임 복사). 그리기 순서 규칙: 배경 -> 배경 캐릭터 -> 오브젝트 -> 효과 -> 화면 UI */
 (()=>{
@@ -768,7 +824,7 @@ const DEFS=[
  A('firstbuy','수집과 포인트','첫 쇼핑','상점에서 아바타 구매하기','e',()=>[Math.min(store.buys,1),1]),
  A('av5','수집과 포인트','새 친구 다섯','아바타 5종 모으기','e',()=>[store.owned.length,5]),
  A('av10','수집과 포인트','아바타 부자','아바타 10종 모으기','n',()=>[store.owned.length,10]),
- A('avall','수집과 포인트','완전 수집','모든 아바타 모으기','v',()=>[store.owned.length,P.AVATARS.length]),
+ A('avall','수집과 포인트','완전 수집','모든 아바타 모으기 (기간 한정 제외)','v',()=>{const perm=P.AVATARS.filter(a=>!a.season);return[perm.filter(a=>store.owned.includes(a.id)).length,perm.length]}),
  A('legend','수집과 포인트','전설을 만나다','전설 등급 아바타 얻기','n',()=>[tierHas(3),1]),
  A('mythic','수집과 포인트','신화의 주인','신화 등급 아바타 얻기','h',()=>[tierHas(4),1]),
  A('earn1000','수집과 포인트','포인트 천 점','포인트를 누적 1,000P 모으기','e',()=>[store.earned,1000]),
@@ -870,6 +926,7 @@ const price=id=>{const a=P.AV_MAP[id];return a?a.price:0};
 const owns=id=>store.owned.includes(id);
 function buy(id){
   const a=P.AV_MAP[id];if(!a||owns(id)||store.pts<a.price)return false;
+  if(a.season&&P.seasonState(a).st!=='on')return false;
   store.pts-=a.price;store.owned.push(id);store.buys=(store.buys||0)+1;save();checkAch();return true;
 }
 function equip(id){if(!owns(id))return false;store.av=id;save();return true}
@@ -1015,8 +1072,8 @@ reg({id:'simon',name:'따라해',desc:'반짝이는 순서를 잘 기억했다�
     const i=pads.findIndex(([px,py])=>x>px&&x<px+150&&y>py&&y<py+150);if(i<0)return;
     light(i,.2);
     if(i===seq[step]){step++;G.burst(x,y,cols[i],5);
-      if(step>=seq.length){state='wait';const v=round*10;G.add(v,180,110,'#fff');G.sfx('good');G.after(.7,next)}}
-    else{state='wait';G.sfx('bad');if(!G.hurt()){G.after(.9,show)}}
+      if(step>=seq.length){state='wait';const v=round*10;G.add(v,180,110,'#fff');G.sfx('good');G.burst(180,76,'#ffd23f',9);G.after(.7,next)}}
+    else{state='wait';const want=seq[step];if(!G.hurt()){G.after(.35,()=>light(want,.5));G.after(1.2,show)}}
   });
   G.after(.4,next);
   G.loop(dt=>{
@@ -1117,7 +1174,7 @@ reg({id:'stop',name:'딱! 멈춰',desc:'좌우로 움직이는 친구를 초록 
   const hit=()=>{
     if(state!=='go')return;state='res';const hz=40-(round-1)*2.5,d=Math.abs(x-zc);let p=0;
     allPerf=allPerf&&d<5;if(d<5){p=100;res='완벽!!'}else if(d<hz){p=Math.round(80*(1-d/hz))+5;res=d<hz*.5?'좋아요!':'아슬아슬'}else res='빗나감';
-    if(p>0){G.add(p,x,250,p>=100?'#ffd23f':'#fff');G.sfx(p>=100?'coin':'good');G.burst(x,300,'#3ddc97',12)}else{G.sfx('bad');G.shake()}
+    if(p>0){G.add(p,x,250,p>=100?'#ffd23f':'#fff');G.sfx(p>=100?'coin':'good');G.burst(x,300,p>=100?'#ffd23f':'#3ddc97',p>=100?18:12);if(p>=100)G.flash('rgba(255,236,150,.45)')}else{G.sfx('bad');G.shake()}
     G.after(.9,()=>{if(round>=10){if(allPerf)G.report('stop_perfect',1,'flag');G.end();return}round++;G.info(round+' / 10');setup()});
   };
   G.onDown(hit);G.onKey(k=>{if(k===' ')hit()});
@@ -1138,7 +1195,7 @@ reg({id:'stop',name:'딱! 멈춰',desc:'좌우로 움직이는 친구를 초록 
 
 /* 10. 별 받기 */
 reg({id:'catch',name:'별 받기',desc:'손가락(마우스)으로 바구니를 움직여 별을 받아요. 폭탄을 받으면 하트가 깎여요!',color:'#fff0a0',kind:'bear',bc:'#c98b5a',par:300,canvas:true,init(G){
-  G.setLife(3);let px=180,its=[],sp=.4,el=0;
+  G.setLife(3);let px=180,its=[],sp=.4,el=0,bk=0;
   G.drag(()=>[px,0],x=>{px=clamp(x,30,330)});
   G.dbg={px:()=>px};
   G.loop(dt=>{
@@ -1148,14 +1205,15 @@ reg({id:'catch',name:'별 받기',desc:'손가락(마우스)으로 바구니를 
     const c=G.c;G.scene('sunset');
     for(let i=its.length-1;i>=0;i--){const it=its[i];it.y+=it.v*dt;it.r+=dt*3;
       if(it.y>425&&it.y<490&&Math.abs(it.x-px)<46){its.splice(i,1);
-        if(it.t==='b'){G.burst(it.x,it.y,'#ff8a3d',14);G.hurt()}else{G.add(it.t==='g'?30:10,it.x,it.y-20,it.t==='g'?'#ffd23f':'#fff');G.sfx(it.t==='g'?'coin':'pop');G.burst(it.x,it.y,'#ffd23f',6)}
+        if(it.t==='b'){G.burst(it.x,it.y,'#ff8a3d',14);G.hurt()}else{bk=.2;G.add(it.t==='g'?30:10,it.x,it.y-20,it.t==='g'?'#ffd23f':'#fff');G.sfx(it.t==='g'?'coin':'pop');G.burst(it.x,it.y,'#ffd23f',6)}
       }else if(it.y>570)its.splice(i,1)}
     for(const it of its){
       if(it.t==='b'){G.circ(it.x,it.y,20,'#3b3150');c.strokeStyle=INK;c.lineWidth=3;c.beginPath();c.moveTo(it.x+8,it.y-16);c.quadraticCurveTo(it.x+16,it.y-28,it.x+24,it.y-22);c.stroke();G.star(it.x+25,it.y-24,6,'#ff8a3d',2);G.txt('!',it.x,it.y+1,20,'#ffd23f')}
       else G.star(it.x,it.y,it.t==='g'?24:19,it.t==='g'?'#ff8a3d':'#ffd23f',3,it.r)}
     G.me(px,432,76,G.life<2?'sad':'happy');
+    const sq=bk;bk=Math.max(0,bk-dt);c.save();c.translate(px,492);c.scale(1+sq*1.1,1-sq*1.5);c.translate(-px,-492);
     c.beginPath();c.moveTo(px-42,448);c.lineTo(px+42,448);c.lineTo(px+32,492);c.lineTo(px-32,492);c.closePath();c.fillStyle='#e8a15b';c.fill();c.lineWidth=4;c.strokeStyle=INK;c.stroke();
-    c.strokeStyle='rgba(255,255,255,.6)';c.lineWidth=3;[-18,0,18].forEach(o=>{c.beginPath();c.moveTo(px+o*1.1,454);c.lineTo(px+o*.9,486);c.stroke()});
+    c.strokeStyle='rgba(255,255,255,.6)';c.lineWidth=3;[-18,0,18].forEach(o=>{c.beginPath();c.moveTo(px+o*1.1,454);c.lineTo(px+o*.9,486);c.stroke()});c.restore();
   });
 }});
 
@@ -1217,15 +1275,15 @@ reg({id:'rhythm',name:'콩콩 리듬',desc:'네 줄로 내려오는 음표가 �
   const tapL=i=>{
     let best=null;for(const n of notes)if(n.l===i&&!n.done&&Math.abs(n.y-LY)<62&&(!best||Math.abs(n.y-LY)<Math.abs(best.y-LY)))best=n;
     fl[i]=.15;
-    if(best){best.done=true;const d=Math.abs(best.y-LY);combo++;const v=(d<24?30:15)+Math.min(combo,20);G.add(v,i*90+45,LY-50,d<24?'#ffd23f':'#fff');G.txt;G.sfx(d<24?'coin':'pop');G.burst(i*90+45,LY,LC[i],8)}
-    else{combo=0;G.score=Math.max(0,G.score-5);G.sfx('bad')}
+    if(best){best.done=true;const d=Math.abs(best.y-LY);combo++;const v=(d<24?30:15)+Math.min(combo,20);G.add(v,i*90+45,LY-50,d<24?'#ffd23f':'#fff');G.text(i*90+45,LY-88,d<24?'퍼펙트!':'굿','#ffd23f');G.sfx(d<24?'coin':'pop');G.burst(i*90+45,LY,LC[i],8)}
+    else{combo=0;G.score=Math.max(0,G.score-5);G.text(i*90+45,LY-30,'빗나감','#ff6fa5');G.sfx('bad')}
   };
   G.onDown(x=>tapL(clamp(Math.floor(x/90),0,3)));G.onKey(k=>{const i='dfjk'.indexOf(k.toLowerCase());if(i>=0)tapL(i)});
   G.loop(dt=>{
     el+=dt;sp-=dt;
     if(sp<=0){let l=ri(0,3);if(l===last&&Math.random()<.6)l=(l+ri(1,3))%4;last=l;notes.push({l,y:-30,done:false});sp=Math.max(.3,.62-el*.008);if(el>10&&Math.random()<.18){const l2=(l+ri(1,3))%4;notes.push({l:l2,y:-30,done:false})}}
     const v=230+el*5;
-    for(const n of notes){n.y+=v*dt;if(!n.done&&n.y>LY+62){n.done=true;n.miss=true;combo=0;G.sfx('bad')}}
+    for(const n of notes){n.y+=v*dt;if(!n.done&&n.y>LY+62){n.done=true;n.miss=true;combo=0;G.text(n.l*90+45,LY+6,'놓침','#ff6fa5');G.sfx('bad')}}
     while(notes.length&&notes[0].y>580)notes.shift();
     const c=G.c;G.scene('stage');
     for(let i=0;i<4;i++){fl[i]=Math.max(0,fl[i]-dt);c.fillStyle=i%2?'rgba(255,255,255,.5)':'rgba(255,255,255,.25)';c.fillRect(i*90,0,90,540);if(fl[i]>0){c.fillStyle=LC[i];c.globalAlpha=.35;c.fillRect(i*90,0,90,540);c.globalAlpha=1}}
@@ -2493,14 +2551,14 @@ function makeG(g,box){
     G.cv=cv;G.c=cv.getContext('2d');G.c.scale(2,2);G.c.lineJoin='round';G.c.lineCap='round';
   }
   G.live=()=>!G.frozen&&!G.over;
-  G.sfx=sfx;G.rnd=rnd;G.clamp=clamp;G.pick=P.pick;G.ri=P.ri;G.shuffle=P.shuffle;
+  G.sfx=n=>{sfx(n);if(n==='bad')G.flash('rgba(255,60,90,.26)')};G.rnd=rnd;G.clamp=clamp;G.pick=P.pick;G.ri=P.ri;G.shuffle=P.shuffle;
   G.loop=fn=>{G.fn=fn};
   G.after=(sec,fn)=>{G.timers.push({t:sec,fn})};
   G.limit=sec=>{G.limitSec=sec;G.t=sec};
   G.info=s=>{G.infoText=s};
   G.add=(n,x,y,col)=>{G.score+=n;if(x!=null&&G.c)G.text(x,y,(n>0?'+':'')+n,col||'#fff')};
   G.setLife=n=>{G.life=G.maxLife=n};
-  G.hurt=()=>{if(G.over)return false;G.life--;sfx('bad');G.shake();if(G.life<=0){G.end();return true}return false};
+  G.hurt=()=>{if(G.over)return false;G.life--;sfx('bad');G.flash('rgba(255,60,90,.32)');G.shake();if(G.life<=0){G.end();return true}return false};
   /* 하트 1개 회복(최대 3개까지) */
   G.heal=(cap=3)=>{if(G.over||G.life>=cap)return false;G.life++;if(G.life>G.maxLife)G.maxLife=G.life;sfx('good');return true};
   /* 드래그로만 움직이는 조작: 누른 자리에서 손가락이 움직인 만큼만 이동한다(빈 곳을 눌러도 순간이동하지 않음) */
@@ -2508,6 +2566,8 @@ function makeG(g,box){
     G.onDown((x,y)=>{on=true;sx=x;sy=y;const p=get();ox=p[0];oy=p[1]});
     G.onMove((x,y)=>{if(!on||!G.ptr.down)return;set(ox+(x-sx)*gx,oy+(y-sy)*gy)});
     G.onUp(()=>{on=false})};
+  /* 화면 번쩍: 틀렸을 때 빨강, 대박일 때 금색 등 */
+  G.flash=(col='rgba(255,255,255,.5)')=>{const ds=box.querySelectorAll('.gflash');if(ds.length>2)ds[0].remove();const d=document.createElement('div');d.className='gflash';d.style.background=col;box.appendChild(d);setTimeout(()=>d.remove(),320)};
   G.shake=()=>{box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake')};
   G.onDown=f=>G.dn.push(f);G.onMove=f=>G.mv.push(f);G.onUp=f=>G.up.push(f);G.onKey=f=>G.kd.push(f);
   G.clock=0;G.lastFx=-9;
@@ -2520,7 +2580,10 @@ function makeG(g,box){
     if(!fast&&G.fx.length<50)G.fx.push({ring:1,x,y,l:.26,L:.26,c:'#fff'});
   };
   G.text=(x,y,s,c)=>{if(G.txts.length>9)G.txts.shift();G.txts.push({x,y,s,c:c||'#fff',l:.8})};
-  G.popAt=(el,s,c)=>{const b=box.getBoundingClientRect(),r=el.getBoundingClientRect();const d=document.createElement('div');d.className='fpop';d.textContent=s;d.style.left=(r.left+r.width/2-b.left)+'px';d.style.top=(r.top-b.top)+'px';if(c)d.style.color=c;box.appendChild(d);setTimeout(()=>d.remove(),850)};
+  G.popAt=(el,s,c)=>{const b=box.getBoundingClientRect(),r=el.getBoundingClientRect();const d=document.createElement('div');d.className='fpop';d.textContent=s;d.style.left=(r.left+r.width/2-b.left)+'px';d.style.top=(r.top-b.top)+'px';if(c)d.style.color=c;box.appendChild(d);setTimeout(()=>d.remove(),850);
+    /* 점수를 얻는 팝업이면 반짝이 몇 개를 같이 터뜨려요 (DOM 게임의 손맛) */
+    if(s[0]==='+'&&box.querySelectorAll('.fsp').length<14){const cx=r.left+r.width/2-b.left,cy=r.top+r.height/2-b.top,cols=['#ffd23f','#ff6fa5','#3ddc97','#7bd0ff'];
+      for(let i=0;i<6;i++){const a=Math.random()*6.28,v=24+Math.random()*34,p=document.createElement('i');p.className='fsp';p.style.cssText=`left:${cx}px;top:${cy}px;background:${cols[i%4]};--dx:${Math.cos(a)*v}px;--dy:${Math.sin(a)*v}px`;box.appendChild(p);setTimeout(()=>p.remove(),520)}}};
   G.sceneDom=name=>{box.style.background=`url(${P.sceneURL(name)}) center/100% 100% no-repeat`};
   G.end=()=>endGame(G);
   G.report=(k,v,m)=>P.report(k,v,m);
@@ -2591,7 +2654,13 @@ function tick(now){
     G.txts=G.txts.filter(t=>{t.l-=dt;if(t.l<=0)return false;t.y-=40*dt;c.globalAlpha=Math.min(1,t.l*3);G.txt(t.s,t.x,t.y,24*(1+Math.max(0,t.l-.62)*2.4),t.c);c.globalAlpha=1;return true});
   }
   // HUD
-  const sc=fmt(G.score);if(sc!==hudSc){hudSc=sc;hudScore.textContent=sc}
+  const sc=fmt(G.score);
+  if(sc!==hudSc){
+    const gain=G.score-(G._shown||0);G._shown=G.score;hudSc=sc;hudScore.textContent=sc;
+    /* 점수판이 통통 튀어요 (연속으로 조금씩 오르는 게임은 건너뜀) */
+    if(gain>=3&&G.clock-(G._bumpAt||-9)>.18&&!G.over){G._bumpAt=G.clock;hudScore.classList.remove('bump');void hudScore.offsetWidth;hudScore.classList.add('bump')}
+    milestone(G);
+  }
   let key,html;
   if(G.limitSec){const pct=Math.max(0,G.t/G.limitSec*100);key='b'+Math.round(pct*2)+G.life;html=`<div class="bar${G.t<=5?' low':''}"><i style="width:${pct}%"></i></div>`}
   else{key='i'+G.infoText;html=G.infoText?`<span class="pill">${G.infoText}</span>`:''}
@@ -2599,6 +2668,19 @@ function tick(now){
   if(key!==hudMidKey){hudMidKey=key;hudMid.innerHTML=html+(G.maxLife?`<span class="hearts" style="margin-left:.5rem">${heartsHTML(G.life,G.maxLife)}</span>`:'')}
 }
 
+/* 기준 점수·내 최고 기록을 넘는 순간 한 번씩 알려줘요 */
+function milestone(G){
+  if(G.over||G.starting)return;
+  const par=G.game.par,pb=G.prevBest||0;let msg='',col='';
+  if(pb>0&&!G.pbHit&&G.score>pb){G.pbHit=true;if(par&&G.score>=par)G.parHit=true;msg='내 최고 기록!';col='#ff6fa5';P.sfx('win')}
+  else if(par&&!G.parHit&&G.score>=par){G.parHit=true;msg='기준 점수 돌파!';col='#ffd23f';P.sfx('coin')}
+  if(!msg)return;
+  const o=P.$('#ov');if(!o)return;
+  o.innerHTML=`<div class="big mile" style="color:${col}">${msg}</div>`;
+  G.flash('rgba(255,236,150,.4)');
+  if(G.c){for(let i=0;i<3;i++)G.burst(60+i*120,200+(i%2)*60,['#ffd23f','#ff6fa5','#3ddc97'][i],10)}
+  setTimeout(()=>{if(cur===G&&!G.over&&o.querySelector('.mile'))o.innerHTML=''},1400);
+}
 function banner(txt,cls=''){const o=P.$('#ov');o.innerHTML=txt?`<div class="big ${cls}">${txt}</div>`:''}
 
 function endGame(G){
@@ -2632,7 +2714,7 @@ function play(g){
   st.appendChild(box);
   hudScore=P.$('#pScore');hudMid=P.$('#pMid');hudSc='';hudMidKey='';hudScore.textContent='0';hudMid.innerHTML='';
   ['happy','wow','sad','dizzy','cool'].forEach(m=>P.avatarImg(store.av,m));
-  const G=makeG(g,box);cur=G;G.starting=true;
+  const G=makeG(g,box);cur=G;G.starting=true;G.prevBest=P.best(g.id);
   fit();bindInput(G);
   try{g.init(G)}catch(e){console.error(e)}
   last=performance.now();raf=requestAnimationFrame(tick);
@@ -2704,7 +2786,7 @@ function build(){
   <section id="s-hub" class="screen" hidden>
     <header class="hubhead"><div class="wrap">
       <button class="me" id="hMe" aria-label="내 프로필 열기"><span id="hAv"></span><span class="tx"><span class="nm" id="hNm"></span><span class="sb" id="hSb"></span></span><i class="dot" id="hDot" hidden></i></button>
-      <button class="btn sm pink" id="bRank">순위</button><button class="btn sm grape" id="bShop">상점</button>
+      <button class="btn sm pink" id="bRank">순위</button><button class="btn sm grape" id="bShop">상점<i class="dot" id="sDot" hidden></i></button>
       <button class="ibtn" id="bSnd" aria-label="소리 켜고 끄기"></button>
     </div></header>
     <div class="subtabs"><div class="wrap"><div class="tabs" id="hTabs" role="tablist" aria-label="게임 종류"></div></div></div>
@@ -2723,7 +2805,7 @@ function build(){
   <section id="s-prof" class="screen" hidden>
     <header class="scr-head"><div class="wrap"><button class="btn sm white" id="fBack" aria-label="뒤로">←</button><h2>내 프로필</h2></div></header>
     <div class="scroll"><div class="wrap"><div class="pcard" id="pCard"></div>
-      <div class="ptabs"><button class="ptab" data-t="av" aria-pressed="true">아바타</button><button class="ptab" data-t="ach" aria-pressed="false">업적<i class="dot sm" id="pDot" hidden></i></button><button class="ptab" data-t="rc" aria-pressed="false">복구</button></div>
+      <div class="ptabs"><button class="ptab" data-t="av" aria-pressed="true">아바타</button><button class="ptab" data-t="ach" aria-pressed="false">업적<i class="dot sm" id="pDot" hidden></i></button><button class="ptab" data-t="rc" aria-pressed="false">복구</button><button class="ptab" data-t="st" aria-pressed="false">설정</button></div>
       <div id="pBody"></div></div></div>
   </section>
   <section id="s-shop" class="screen" hidden>
@@ -2758,7 +2840,7 @@ window.addEventListener('keydown',e=>{if(curScreen==='main'&&(e.key==='Enter'||e
 /* 허브 */
 function myOverall(){const o=P.overall(P.GAMES);return{rank:o.findIndex(r=>r.me)+1,pts:o.find(r=>r.me).s}}
 function sndIcon(){$('#bSnd').innerHTML=store.sound?ICON_ON:ICON_OFF}
-function refreshDot(){const d=$('#hDot');if(d)d.hidden=!P.achHasNew();const q=$('#pDot');if(q)q.hidden=!P.achHasClaim()}
+function refreshDot(){const d=$('#hDot');if(d)d.hidden=!P.achHasNew();const q=$('#pDot');if(q)q.hidden=!P.achHasClaim();const sd=$('#sDot');if(sd)sd.hidden=!(P.shopNew&&P.shopNew())}
 P.refreshDot=refreshDot;
 let hubTab='all';
 function renderHub(){
@@ -3013,7 +3095,7 @@ function renderCard(){
 function tabs(){$$('.ptab').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===P.profTab))}
 function renderAvatars(){
   const own=P.AVATARS.filter(a=>P.owns(a.id));
-  $('#pBody').innerHTML=`<p class="note" style="margin:0 0 12px">보유 ${own.length}/${P.AVATARS.length} · 눌러서 바로 바꿀 수 있어요</p><div class="agrid">${own.map(a=>`<button class="atile${a.id===store.av?' on':''}" data-id="${a.id}" style="--tc:${P.TIERS[a.tier].col}">${a.id===store.av?'<span class="tag">장착중</span>':''}${frame(a.id,64,'happy',true)}<span class="an">${a.name}</span><span class="tchip" style="--tc:${P.TIERS[a.tier].col};font-size:.72rem">${P.TIERS[a.tier].name}</span></button>`).join('')}</div><div style="text-align:center;padding:4px 0 36px"><button class="btn mint" id="toShop">상점 구경하기</button></div>`;
+  $('#pBody').innerHTML=`<p class="note" style="margin:0 0 12px">보유 ${own.length}/${P.AVATARS.filter(a=>!a.season||P.owns(a.id)).length} · 눌러서 바로 바꿀 수 있어요</p><div class="agrid">${own.map(a=>`<button class="atile${a.id===store.av?' on':''}" data-id="${a.id}" style="--tc:${P.TIERS[a.tier].col}">${a.id===store.av?'<span class="tag">장착중</span>':''}${frame(a.id,64,'happy',true)}<span class="an">${a.name}</span><span class="tchip" style="--tc:${P.TIERS[a.tier].col};font-size:.72rem">${P.TIERS[a.tier].name}</span></button>`).join('')}</div><div style="text-align:center;padding:4px 0 36px"><button class="btn mint" id="toShop">상점 구경하기</button></div>`;
 }
 function renderAch(){
   P.achCtx();
@@ -3047,6 +3129,17 @@ function renderRc(){
   const code=store.rc;
   $('#pBody').innerHTML=`<p class="note" style="margin:0 0 6px">폰을 바꾸거나 앱을 지워도, 이 코드로 닉네임·포인트·아바타·업적을 되찾을 수 있어요. 다른 사람에게 알려주면 안 돼요!</p>${code?`<div style="${CODE_CSS}">${fmCode(code)}</div><div style="text-align:center"><button class="btn mint" id="rcCopy">복사하기</button></div><p class="note" style="margin-top:12px">새 폰에서는 처음 화면의 ‘이미 하던 계정이 있어요’를 눌러 닉네임과 이 코드를 넣으면 돼요.</p>`:`<div style="${CODE_CSS};font-size:1.1rem;letter-spacing:0;opacity:.7">${P.NET.on&&store.reg?'코드를 만들고 있어요...':'인터넷에 연결되면 만들어져요'}</div>`}<p class="note" style="margin:14px 0 36px">게임을 더 재미있게 만들려고 플레이 횟수와 점수 같은 기록을 합계로 집계해요.</p>`;
   if(!code&&P.netRecovery)P.netRecovery().then(c=>{if(c&&P.profTab==='rc'&&P.screen()==='prof')renderRc()});
+}
+/* ---------- 설정 ---------- */
+function renderSet(){
+  const canVib=!!navigator.vibrate;
+  const row=(k,name,desc,on)=>`<div class="setrow"><div class="tx"><b>${name}</b><span>${desc}</span></div><button class="btn sm ${on?'mint':'white'}" data-s="${k}" aria-pressed="${on}">${on?'켜짐':'꺼짐'}</button></div>`;
+  $('#pBody').innerHTML=row('sound','소리','효과음',!!store.sound)+(canVib?row('vib','진동','맞았을 때, 틀렸을 때 손에 느껴져요',!!store.vib):'')+`<p class="note" style="margin-top:14px">크롬 메뉴에서 "홈 화면에 추가"를 하면 앱처럼 열려요. 게임 중에는 화면이 꺼지지 않고, 뒤로가기를 누르면 일시정지돼요.</p>`;
+  $$('#pBody [data-s]').forEach(b=>b.onclick=()=>{
+    const k=b.dataset.s;store[k]=!store[k];save();
+    if(k==='vib'&&store.vib){try{navigator.vibrate(40)}catch(e){}}
+    sfx('click');renderSet();
+  });
 }
 /* 코드가 처음 만들어졌을 때 한 번 알려줘요 */
 P.rcShowNew=()=>{
@@ -3084,7 +3177,7 @@ $('#nRestore').onclick=openRestore;
 
 function renderProf(){
   renderCard();tabs();
-  if(P.profTab==='ach'){P.achSeen();renderAch()}else if(P.profTab==='rc')renderRc();else renderAvatars();
+  if(P.profTab==='ach'){P.achSeen();renderAch()}else if(P.profTab==='rc')renderRc();else if(P.profTab==='st')renderSet();else renderAvatars();
   P.refreshDot();
 }
 P.onShow.prof=renderProf;
@@ -3101,19 +3194,35 @@ $('#pBody').addEventListener('click',e=>{
 });
 
 /* ---------- 상점 ---------- */
+function shopTile(a,t,ss){
+  const own=P.owns(a.id),soon=ss.st==='soon';
+  const lock=own?'':'<span class="lock"><svg viewBox="0 0 12 12" fill="none" stroke="#2a1f3d" stroke-width="1.8" stroke-linecap="round"><rect x="2" y="5.5" width="8" height="5.5" rx="1.5" fill="#ffd23f"/><path d="M3.8 5.5V4a2.2 2.2 0 0 1 4.4 0v1.5"/></svg></span>';
+  const tag=ss.st==='on'&&!own?`<span class="tag hot">${P.seasonLeftTxt(ss)}</span>`:'';
+  const foot=own?'<span class="own">보유중</span>':soon?`<span class="own">${P.seasonOpenTxt(ss)}</span>`:`<span class="price"><i class="coin">P</i>${fmt(a.price)}</span>`;
+  return `<button class="atile${own?' on':''}${soon?' soon':''}" data-id="${a.id}" style="--tc:${t.col}">${tag}${lock}${frame(a.id,64,'happy',true)}<span class="an">${soon?'???':a.name}</span>${foot}</button>`;
+}
+/* 기간 한정 칸: 열려 있거나 곧 열릴 것, 끝났어도 가진 것만 보여요 */
+function seasonHTML(){
+  const t=P.TIERS[5],list=P.AVATARS.filter(a=>a.season).map(a=>({a,ss:P.seasonState(a)})).filter(x=>x.ss.st==='on'||x.ss.st==='soon'||(x.ss.st==='ended'&&P.owns(x.a.id)));
+  if(!list.length)return '';
+  const names=[];list.forEach(x=>{if(x.ss.st==='on'&&!names.some(n=>n[0]===x.a.season))names.push([x.a.season,x.ss.S.name+' · '+P.seasonLeftTxt(x.ss)])});
+  return `<div class="tierh"><span class="tchip" style="--tc:${t.col}">기간 한정</span><span class="pr">${fmt(t.price)}P</span></div>${names.length?`<p class="note" style="margin:-4px 0 10px">${names.map(n=>n[1]).join(' / ')} · 끝나면 더 이상 살 수 없어요</p>`:''}<div class="agrid">${list.map(x=>shopTile(x.a,t,x.ss)).join('')}</div>`;
+}
+function seasonOn(){return P.AVATARS.some(a=>a.season&&P.seasonState(a).st==='on')}
 function renderShop(){
   $('#shPts').innerHTML=`<i class="coin">P</i> ${fmt(store.pts)}P`;
-  let h='';
+  let h=seasonOn()?seasonHTML():'';
   P.TIERS.forEach(t=>{
-    const list=P.AVATARS.filter(a=>a.tier===t.id);
+    if(t.id===5)return;
+    const list=P.AVATARS.filter(a=>a.tier===t.id&&!a.season);
     h+=`<div class="tierh"><span class="tchip" style="--tc:${t.col}">${t.name}</span><span class="pr">${t.id===0?'100P':fmt(t.price)+'P'}</span></div><div class="agrid">`;
-    h+=list.map(a=>{
-      const own=P.owns(a.id);
-      return `<button class="atile${own?' on':''}" data-id="${a.id}" style="--tc:${t.col}">${own?'':'<span class="lock"><svg viewBox="0 0 12 12" fill="none" stroke="#2a1f3d" stroke-width="1.8" stroke-linecap="round"><rect x="2" y="5.5" width="8" height="5.5" rx="1.5" fill="#ffd23f"/><path d="M3.8 5.5V4a2.2 2.2 0 0 1 4.4 0v1.5"/></svg></span>'}${frame(a.id,64,'happy',true)}<span class="an">${a.name}</span>${own?'<span class="own">보유중</span>':`<span class="price"><i class="coin">P</i>${fmt(a.price)}</span>`}</button>`;
-    }).join('');
+    h+=list.map(a=>shopTile(a,t,{st:'perm'})).join('');
     h+='</div>';
   });
+  if(!seasonOn())h+=seasonHTML();
   $('#shBody').innerHTML=h+'<div style="height:30px"></div>';
+  /* 지금 열린 한정 아바타를 봤다고 기록해서 허브 알림 점을 꺼요 */
+  const key=P.seasonKey();if(key&&store.sseen!==key){store.sseen=key;save();if(P.refreshDot)P.refreshDot()}
 }
 P.onShow.shop=renderShop;
 $('#shBack').onclick=()=>{sfx('click');P.go('hub')};
@@ -3121,12 +3230,15 @@ $('#shBody').addEventListener('click',e=>{
   const t=e.target.closest('.atile');if(!t)return;
   const id=t.dataset.id;sfx('click');
   if(P.owns(id)){P.toast('이미 가지고 있어요');return}
+  const ss=P.seasonState(P.AV_MAP[id]);
+  if(ss.st==='soon'){P.toast(P.seasonOpenTxt(ss)+'!');return}
+  if(ss.st==='ended'){P.toast('판매가 끝났어요');return}
   buyModal(id);
 });
 function buyModal(id){
   const a=P.AV_MAP[id],t=tier(id),need=a.price-store.pts;
   const m=document.createElement('div');m.className='modal';
-  m.innerHTML=`<div class="sheet"><span class="tchip" style="--tc:${t.col}">${t.name}</span>${frame(id,110,'happy',true,'bigav')}<h2>${a.name}</h2><div class="pr2"><i class="coin">P</i> ${fmt(a.price)}P</div><p class="hint">내 포인트 ${fmt(store.pts)}P</p><div class="btns"><button class="btn white" id="bNo">다음에</button>${need>0?`<button class="btn" id="bBuy" disabled>${fmt(need)}P 부족</button>`:'<button class="btn mint" id="bBuy">구매하기</button>'}</div></div>`;
+  m.innerHTML=`<div class="sheet"><span class="tchip" style="--tc:${t.col}">${t.name}</span>${frame(id,110,'happy',true,'bigav')}<h2>${a.name}</h2><div class="pr2"><i class="coin">P</i> ${fmt(a.price)}P</div><p class="hint">내 포인트 ${fmt(store.pts)}P${a.season?` · ${P.SEASONS[a.season].name} 한정, ${P.seasonLeftTxt(P.seasonState(a))}`:''}</p><div class="btns"><button class="btn white" id="bNo">다음에</button>${need>0?`<button class="btn" id="bBuy" disabled>${fmt(need)}P 부족</button>`:'<button class="btn mint" id="bBuy">구매하기</button>'}</div></div>`;
   app.appendChild(m);
   m.addEventListener('pointerdown',e=>{if(e.target===m){sfx('click');P.swallowClick(450);m.remove()}});
   $('#bNo').onclick=()=>{sfx('click');m.remove()};
@@ -3379,6 +3491,64 @@ function showChip(){
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;showChip()});
 window.addEventListener('appinstalled',()=>{dp=null;const b=document.getElementById('pwaChip');if(b)b.remove()});
 P.pwaChip=(fake)=>{dp=fake||dp;showChip()};
+})();
+/* 앱처럼 쓰기: 뒤로가기 · 화면 꺼짐 방지 · 길게 눌러 나오는 메뉴 막기 */
+(()=>{
+'use strict';
+const P=window.PP,$=P.$;
+
+/* ----- 뒤로가기 -----
+ 첫 터치 때 기록(히스토리) 한 칸을 쌓아 두고, 뒤로가기가 눌리면(popstate) 화면에 맞게 처리한 뒤 다시 쌓아요.
+ 게임 중: 일시정지 / 팝업: 닫기 / 다른 화면: 허브 / 허브·시작 화면: 2초 안에 한 번 더 누르면 종료 */
+let armed=0,exiting=false,trapped=false;
+const MODAL_BTNS=['pResume','mNo','ivNo','yNo','rsNo','bNo','eOk','rcOk2','wrOk','cfOk'];
+function closeTop(){
+  const ms=document.querySelectorAll('#app .modal');const m=ms[ms.length-1];
+  if(!m)return false;
+  for(const id of MODAL_BTNS){const b=m.querySelector('#'+id);if(b&&!b.disabled){b.click();return true}}
+  try{m.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))}catch(e){}
+  return true; /* 닫을 수 없는 팝업이면 그대로 둬요 */
+}
+function onBack(){
+  if(closeTop())return;
+  const s=P.screen();
+  if(s==='play'){P.pauseGame();return}
+  if(s==='hub'||s==='main'){
+    const now=Date.now();
+    if(now-armed<2200){exiting=true;history.back();setTimeout(()=>{exiting=false;push()},500);return}
+    armed=now;P.toast('한 번 더 누르면 종료돼요');return;
+  }
+  if(s==='name'){P.go('main');return}
+  P.sfx('click');P.go('hub');
+}
+function push(){try{history.pushState({pp:1},'')}catch(e){}}
+window.addEventListener('popstate',()=>{
+  if(exiting||!trapped)return;
+  try{onBack()}catch(e){console.error(e)}
+  if(!exiting)push();
+});
+/* 크롬은 터치 없이 쌓은 기록을 뒤로가기에서 건너뛰어서, 첫 터치 때 쌓아요 */
+const arm=()=>{if(trapped)return;trapped=true;push();window.removeEventListener('pointerdown',arm,true)};
+window.addEventListener('pointerdown',arm,true);
+P._backTest=()=>({trapped,armed,exiting});
+
+/* ----- 게임 중 화면 꺼짐 방지 ----- */
+let wl=null,busy=false;
+async function wlTick(){
+  if(busy||!navigator.wakeLock)return;
+  const want=P.screen()==='play'&&!document.hidden;
+  busy=true;
+  try{
+    if(want&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}
+    else if(!want&&wl){const w=wl;wl=null;await w.release()}
+  }catch(e){wl=null}
+  busy=false;
+}
+setInterval(wlTick,1500);
+document.addEventListener('visibilitychange',wlTick);
+
+/* ----- 길게 눌러서 나오는 메뉴 막기 (입력칸 제외) ----- */
+window.addEventListener('contextmenu',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});
 })();
 </script>
 </body></html>
