@@ -2,11 +2,12 @@
    - 게임 파일(index.html)은 Workers 정적 파일로, /api/* 만 이 코드가 처리해요.
    - 순위, 복구 코드, 백업, 익명 플레이 통계, 운영자 도구(ADMIN_KEY 필요) */
 import { DurableObject } from 'cloudflare:workers';
-import { PAR, RESERVED, capOf, SUS, challengeOf } from './games.js';
+import { PAR, NAMES, RESERVED, capOf, SUS, challengeOf } from './games.js';
 
 const NICK = /^[가-힣A-Za-z0-9]{2,6}$/;
 const HEX = /^[0-9a-f]{32}$/;
 const AVID = /^[A-Za-z0-9_-]{1,24}$/;
+const TTID = /^[a-z0-9_]{1,24}$/; /* 칭호 이름표 */
 const KEYID = /^[A-Za-z0-9_]{1,24}$/;
 const DAY = /^\d{4}-\d\d-\d\d$/;
 const ALPHA = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -17,6 +18,11 @@ const kst = (ms) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10); /* 한
 const weekStart = (ms) => { const d = new Date(ms + 9 * 3600e3), dow = (d.getUTCDay() + 6) % 7; return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dow)).toISOString().slice(0, 10); };
 const weekEndMs = (w) => Date.parse(w + 'T00:00:00Z') + 7 * 864e5 - 9 * 3600e3;
 const prevWeek = (w) => new Date(Date.parse(w + 'T00:00:00Z') - 7 * 864e5).toISOString().slice(0, 10);
+/* 달(한국 시간 1일 0시 ~ 말일 밤) 계산 */
+const monthOf = (ms) => kst(ms).slice(0, 7);
+const monthStartMs = (m) => Date.parse(m + '-01T00:00:00Z') - 9 * 3600e3;
+const monthEndMs = (m) => { const y = +m.slice(0, 4), mo = +m.slice(5, 7); return Date.UTC(y, mo, 1) - 9 * 3600e3; };
+const prevMonth = (m) => { const y = +m.slice(0, 4), mo = +m.slice(5, 7); return new Date(Date.UTC(y, mo - 2, 1)).toISOString().slice(0, 7); };
 const WREWARD = [300, 200, 100];
 const isGame = (g) => typeof g === 'string' && Object.prototype.hasOwnProperty.call(PAR, g);
 const int = (v, max) => (Number.isFinite(v) ? Math.max(0, Math.min(max, Math.floor(v))) : 0);
@@ -44,6 +50,9 @@ function cleanBackup(d) {
     const a = d.ach[k];
     if (KEYID.test(k) && a && typeof a === 'object') o.ach[k] = { t: int(a.t, 4e12), claimed: !!a.claimed, seen: !!a.seen };
   }
+  o.tl = (Array.isArray(d.tl) ? d.tl : []).filter(x => typeof x === 'string' && TTID.test(x)).slice(0, 200);
+  o.ti = typeof d.ti === 'string' && TTID.test(d.ti) ? d.ti : '';
+  for (const k of ['dcn', 'shr', 'wk1', 'wk3']) o[k] = int(d[k], 1e6);
   o.sound = d.sound !== false;
   return o;
 }
@@ -75,6 +84,11 @@ export class Ranking extends DurableObject {
       try { x(`ALTER TABLE players ADD COLUMN rh TEXT`); } catch (e) { /* 이미 있음 */ }
       try { x(`ALTER TABLE scores ADD COLUMN sus INTEGER NOT NULL DEFAULT 0`); } catch (e) { /* 이미 있음 */ }
       x(`INSERT INTO meta(k,v) VALUES('schema','2') ON CONFLICT(k) DO UPDATE SET v='2'`);
+    }
+    /* 4차 업데이트: 칭호(닉네임 앞 뱃지) 칸, 월간 순위는 wk 표에 'M2026-12' 처럼 함께 담아요 */
+    if (!ver || Number(ver.v) < 3) {
+      try { x(`ALTER TABLE players ADD COLUMN tt TEXT`); } catch (e) { /* 이미 있음 */ }
+      x(`INSERT INTO meta(k,v) VALUES('schema','3') ON CONFLICT(k) DO UPDATE SET v='3'`);
     }
   }
 
@@ -125,11 +139,18 @@ export class Ranking extends DurableObject {
     return { ok: 1 };
   }
 
-  async sync(nick, key, av) {
+  async sync(nick, key, av, tt) {
     const k = await this.auth(nick, key);
     if (!k) return { err: 'auth' };
     if (typeof av === 'string' && AVID.test(av)) this.sql.exec('UPDATE players SET av=?, seen=? WHERE k=?', av, Date.now(), k);
+    this.setTT(k, tt);
     return { ok: 1 };
+  }
+
+  /* 장착한 칭호 (꾸미기용이라 모양만 확인해요. 모르는 칭호는 화면에서 그냥 안 보여요) */
+  setTT(k, tt) {
+    if (tt === undefined) return;
+    this.sql.exec('UPDATE players SET tt=? WHERE k=?', typeof tt === 'string' && TTID.test(tt) ? tt : '', k);
   }
 
   recalc(k) {
@@ -139,7 +160,7 @@ export class Ranking extends DurableObject {
     return total;
   }
 
-  async score(nick, key, av, game, score) {
+  async score(nick, key, av, game, score, tt) {
     const k = await this.auth(nick, key);
     if (!k) return { err: 'auth' };
     if (!isGame(game)) return { err: 'game' };
@@ -150,6 +171,7 @@ export class Ranking extends DurableObject {
     if (!old) { this.sql.exec('INSERT INTO scores(k,game,s,t,sus) VALUES(?,?,?,?,?)', k, game, score, now, sus); improved = true; }
     else if (score > old.s) { this.sql.exec('UPDATE scores SET s=?, t=?, sus=? WHERE k=? AND game=?', score, now, sus, k, game); improved = true; }
     this.bump(k, game, score, now);
+    this.setTT(k, tt);
     const total = this.recalc(k);
     if (typeof av === 'string' && AVID.test(av)) this.sql.exec('UPDATE players SET av=?, seen=? WHERE k=?', av, now, k);
     else this.sql.exec('UPDATE players SET seen=? WHERE k=?', now, k);
@@ -188,8 +210,18 @@ export class Ranking extends DurableObject {
     if (!(s > 0)) return;
     const d = kst(now);
     const up = (per) => this.sql.exec('INSERT INTO wk(per,k,game,s,t) VALUES(?,?,?,?,?) ON CONFLICT(per,k,game) DO UPDATE SET s=excluded.s, t=excluded.t WHERE excluded.s > wk.s', per, k, game, s, now);
+    this.ensureMonth(now);
     up('W' + weekStart(now));
+    up('M' + monthOf(now));
     if (game === challengeOf(d)) up('D' + d);
+  }
+
+  /* 월간 순위: 업데이트 직후 처음 한 번, 이번 달에 세운 기록을 누적 기록에서 가져와 채워요 */
+  ensureMonth(now) {
+    const m = monthOf(now), got = this.sql.exec(`SELECT v FROM meta WHERE k='mseed'`).toArray()[0];
+    if (got && got.v === m) return;
+    this.sql.exec(`INSERT OR IGNORE INTO wk(per,k,game,s,t) SELECT ?, k, game, s, t FROM scores WHERE t>=?`, 'M' + m, monthStartMs(m));
+    this.sql.exec(`INSERT INTO meta(k,v) VALUES('mseed',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`, m);
   }
 
   /* 한 주의 종합 점수 순위 (진짜 플레이어만) */
@@ -199,8 +231,8 @@ export class Ranking extends DurableObject {
     const all = [...m].map(([k, s]) => ({ k, s })).filter(r => r.s > 0).sort((a, b) => b.s - a.s || (a.k < b.k ? -1 : 1));
     const out = [];
     for (const r of all.slice(0, n)) {
-      const p = this.sql.exec('SELECT nick, av FROM players WHERE k=?', r.k).toArray()[0];
-      if (p) out.push({ k: r.k, n: p.nick, a: p.av, s: r.s });
+      const p = this.sql.exec('SELECT nick, av, tt FROM players WHERE k=?', r.k).toArray()[0];
+      if (p) out.push({ k: r.k, n: p.nick, a: p.av, t: p.tt || '', s: r.s });
     }
     return { rows: out, count: all.length };
   }
@@ -209,11 +241,21 @@ export class Ranking extends DurableObject {
   weekly(now) {
     const w = weekStart(now), d = kst(now), ch = challengeOf(d), per = 'W' + w;
     const boards = {};
-    for (const g of Object.keys(PAR)) boards[g] = this.sql.exec('SELECT p.nick AS n, p.av AS k, x.s AS s FROM wk x JOIN players p ON p.k=x.k WHERE x.per=? AND x.game=? ORDER BY x.s DESC, x.t ASC LIMIT 30', per, g).toArray();
-    const overall = this.weekTotals(per, 50).rows.map(r => ({ n: r.n, k: r.a, s: r.s }));
-    const dboard = this.sql.exec('SELECT p.nick AS n, p.av AS k, x.s AS s FROM wk x JOIN players p ON p.k=x.k WHERE x.per=? AND x.game=? ORDER BY x.s DESC, x.t ASC LIMIT 30', 'D' + d, ch).toArray();
-    const lw = prevWeek(w), top = this.weekTotals('W' + lw, 3).rows.map(r => ({ n: r.n, k: r.a, s: r.s }));
+    for (const g of Object.keys(PAR)) boards[g] = this.sql.exec('SELECT p.nick AS n, p.av AS k, p.tt AS t, x.s AS s FROM wk x JOIN players p ON p.k=x.k WHERE x.per=? AND x.game=? ORDER BY x.s DESC, x.t ASC LIMIT 30', per, g).toArray();
+    const overall = this.weekTotals(per, 50).rows.map(r => ({ n: r.n, k: r.a, t: r.t, s: r.s }));
+    const dboard = this.sql.exec('SELECT p.nick AS n, p.av AS k, p.tt AS t, x.s AS s FROM wk x JOIN players p ON p.k=x.k WHERE x.per=? AND x.game=? ORDER BY x.s DESC, x.t ASC LIMIT 30', 'D' + d, ch).toArray();
+    const lw = prevWeek(w), top = this.weekTotals('W' + lw, 3).rows.map(r => ({ n: r.n, k: r.a, t: r.t, s: r.s }));
     return { week: w, end: weekEndMs(w), day: d, ch, boards, overall, dboard, last: { week: lw, top } };
+  }
+
+  /* 월간 순위표 + 지난달 1~3위 (보상은 없어요) */
+  monthly(now) {
+    this.ensureMonth(now);
+    const m = monthOf(now), per = 'M' + m, boards = {};
+    for (const g of Object.keys(PAR)) boards[g] = this.sql.exec('SELECT p.nick AS n, p.av AS k, p.tt AS t, x.s AS s FROM wk x JOIN players p ON p.k=x.k WHERE x.per=? AND x.game=? ORDER BY x.s DESC, x.t ASC LIMIT 30', per, g).toArray();
+    const overall = this.weekTotals(per, 50).rows.map(r => ({ n: r.n, k: r.a, t: r.t, s: r.s }));
+    const lm = prevMonth(m), top = this.weekTotals('M' + lm, 3).rows.map(r => ({ n: r.n, k: r.a, t: r.t, s: r.s }));
+    return { month: m, end: monthEndMs(m), boards, overall, last: { month: lm, top } };
   }
 
   /* 지난주 1~3위 보상 (한 번만 받을 수 있어요. 둘 이상 참가한 주만) */
@@ -267,7 +309,7 @@ export class Ranking extends DurableObject {
   }
 
   rows(game, n) {
-    return this.sql.exec('SELECT p.nick AS n, p.av AS k, s.s AS s FROM scores s JOIN players p ON p.k=s.k WHERE s.game=? ORDER BY s.s DESC, s.t ASC LIMIT ?', game, n).toArray();
+    return this.sql.exec('SELECT p.nick AS n, p.av AS k, p.tt AS t, s.s AS s FROM scores s JOIN players p ON p.k=s.k WHERE s.game=? ORDER BY s.s DESC, s.t ASC LIMIT ?', game, n).toArray();
   }
 
   board(game) {
@@ -279,7 +321,7 @@ export class Ranking extends DurableObject {
   boards() {
     const boards = {};
     for (const g of Object.keys(PAR)) boards[g] = this.rows(g, 30);
-    const overall = this.sql.exec('SELECT nick AS n, av AS k, total AS s FROM players WHERE total>0 ORDER BY total DESC, created ASC LIMIT 50').toArray();
+    const overall = this.sql.exec('SELECT nick AS n, av AS k, tt AS t, total AS s FROM players WHERE total>0 ORDER BY total DESC, created ASC LIMIT 50').toArray();
     return { boards, overall };
   }
 
@@ -344,14 +386,39 @@ const json = (o, status = 200) => new Response(JSON.stringify(o), { status, head
 /* 요청 종류별: [본문 최대 글자, 1분에 허용 횟수] */
 const ROUTES = {
   '/api/register': [600, 30], '/api/score': [600, 90], '/api/sync': [600, 90],
-  '/api/plays': [5000, 90], '/api/backup': [16000, 40],
+  '/api/plays': [5000, 90], '/api/backup': [24000, 40],
   '/api/recovery': [600, 20], '/api/restore': [600, 15], '/api/wclaim': [600, 20],
 };
+
+/* 도전장 링크(/?c=게임~점수~닉네임)로 들어오면, 카카오톡 같은 곳에 뜨는 미리보기 문구를 그 기록으로 바꿔요.
+   그림은 모두 같은 대표 이미지(og.png)예요. 값은 모양을 확인한 것만 쓰고, 이상하면 기본 미리보기 그대로 보여줘요. */
+async function inviteCard(request, env, url) {
+  const res = await env.ASSETS.fetch(request);
+  const [id, sc, nk] = String(url.searchParams.get('c') || '').split('~');
+  const n = Number(sc);
+  if (!isGame(id) || !Number.isInteger(n) || n < 1 || n > capOf(id) || !NICK.test(nk || '')) return res;
+  const title = `${nk}님이 '${NAMES[id]}'에서 ${n.toLocaleString('en-US')}점!`;
+  const desc = '나를 이겨볼래? 뿅뿅 월드에서 바로 도전해요.';
+  const set = (v) => ({ element(e) { e.setAttribute('content', v); } });
+  const out = new HTMLRewriter()
+    .on('meta[property="og:title"]', set(title))
+    .on('meta[property="og:description"]', set(desc))
+    .on('meta[name="description"]', set(title + ' ' + desc))
+    .on('meta[property="og:url"]', set(request.url))
+    .transform(res);
+  const h = new Headers(out.headers);
+  h.delete('etag'); h.set('cache-control', 'no-cache');
+  return new Response(out.body, { status: out.status, headers: h });
+}
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (!url.pathname.startsWith('/api/')) return env.ASSETS ? env.ASSETS.fetch(request) : new Response('Not found', { status: 404 });
+    if (!url.pathname.startsWith('/api/')) {
+      if (!env.ASSETS) return new Response('Not found', { status: 404 });
+      if (request.method === 'GET' && url.pathname === '/' && url.searchParams.has('c')) return inviteCard(request, env, url);
+      return env.ASSETS.fetch(request);
+    }
     try {
       const rk = env.RANK.get(env.RANK.idFromName('main'));
       const p = url.pathname;
@@ -360,6 +427,7 @@ export default {
         if (p === '/api/board') return json(await rk.board(url.searchParams.get('game') || ''));
         if (p === '/api/boards') return json(await rk.boards());
         if (p === '/api/wk') return json(await rk.weekly(Date.now()));
+        if (p === '/api/mo') return json(await rk.monthly(Date.now()));
         return json({ err: 'notfound' }, 404);
       }
       if (request.method !== 'POST') return json({ err: 'method' }, 405);
@@ -385,8 +453,8 @@ export default {
       }
 
       if (p === '/api/register') return json(await rk.register(b.nick, b.key, b.av));
-      if (p === '/api/score') return json(await rk.score(b.nick, b.key, b.av, b.game, b.score));
-      if (p === '/api/sync') return json(await rk.sync(b.nick, b.key, b.av));
+      if (p === '/api/score') return json(await rk.score(b.nick, b.key, b.av, b.game, b.score, b.tt));
+      if (p === '/api/sync') return json(await rk.sync(b.nick, b.key, b.av, b.tt));
       if (p === '/api/plays') return json(await rk.plays(b.nick, b.key, b.ev));
       if (p === '/api/backup') return json(await rk.backup(b.nick, b.key, b.data));
       if (p === '/api/recovery') return json(await rk.recovery(b.nick, b.key));
