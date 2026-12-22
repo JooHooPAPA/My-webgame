@@ -422,7 +422,7 @@ const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 
 /* ---------- 저장소 ---------- */
 const KEY='ppworld.v2';
-const DEF=()=>({nick:'',av:'cat',owned:['cat'],pts:0,earned:0,sound:true,best:{},plays:{},total:0,days:[],recs:0,buys:0,st:{},ach:{},key:'',reg:false,sent:{},avs:'',dp:{d:'',g:{}},pq:[],rc:'',rcSeen:false,bkAt:0,bkDirty:false,dc:{d:'',n:0},wchk:'',sseen:'',vib:true,nver:'',tl:{},tnew:[],title:'',tts:'',dcn:0,shr:0,wk1:0,wk3:0});
+const DEF=()=>({nick:'',av:'cat',owned:['cat'],pts:0,earned:0,sound:true,best:{},plays:{},total:0,days:[],recs:0,buys:0,st:{},ach:{},key:'',reg:false,sent:{},avs:'',dp:{d:'',g:{}},pq:[],rc:'',rcSeen:false,bkAt:0,bkDirty:false,dc:{d:'',n:0},wchk:'',sseen:'',vib:true,nver:'',tl:{},tnew:[],title:'',tts:'',dcn:0,shr:0,wk1:0,wk3:0,rs:{}});
 let store=DEF();
 try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&typeof o==='object')store=Object.assign(DEF(),o)}}catch(e){}
 if(!Array.isArray(store.owned)||!store.owned.includes('cat'))store.owned=['cat'].concat(Array.isArray(store.owned)?store.owned:[]);
@@ -2769,6 +2769,11 @@ Object.assign(P,{TGR:GR,titleList:list,titleById:byId,checkTitles:check,titleHas
 'use strict';
 const P=window.PP,{store,save,$}=P;
 const NOTES=[
+ {v:'2026-12-23',date:'2026.12.23',title:'12월 23일 업데이트',
+  items:[
+   {t:'개선',x:'게임을 크게 손본 뒤에는 그 게임 순위가 새로 시작될 수 있어요. 새로 시작되면 앱에서 알려드려요.'},
+   {t:'개선',x:'포인트·아바타·업적·칭호는 그대로 남아요.'}
+  ]},
  {v:'2026-12-22',date:'2026.12.22',title:'12월 22일 업데이트',
   items:[
    {t:'신규',x:'칭호 오픈! 100여 개 칭호를 모아 닉네임 앞에 달 수 있어요.'},
@@ -2792,14 +2797,17 @@ function noteHTML(n,big){
   return `<div class="ntn"><div class="nth"><b>${n.title}</b><span>${n.date}</span></div><ul class="ntl">${n.items.map(i=>`<li>${tag(i.t)}<span>${i.x}</span></li>`).join('')}</ul>${n.more&&n.more.length?`<p class="ntm">그 밖에 달라진 점</p><ul class="ntl sm">${n.more.map(x=>`<li><span>${x}</span></li>`).join('')}</ul>`:''}</div>`;
 }
 /* all=true 면 지난 공지까지 보여줘요 (설정 탭의 ‘업데이트 내역’) */
-function open(all){
-  const app=document.getElementById('app'),cur=NOTES[0];
+function open(all,prev){
+  const app=document.getElementById('app');
+  /* 처음 보여줄 때는 ‘아직 못 본 공지’를 최대 3개까지 한꺼번에 보여줘요 (며칠 만에 들어온 사람이 중간 공지를 놓치지 않게) */
+  const list=all?NOTES:NOTES.filter((n,i)=>i===0||!prev||n.v>prev).slice(0,3);
+  const withCta=all?null:list.find(n=>n.cta);
   const m=document.createElement('div');m.className='modal';
-  const cta=!all&&cur.cta?`<button class="btn pink" id="ntGo">${cur.cta.label}</button>`:'';
-  m.innerHTML=`<div class="sheet nt"><h2>업데이트 안내</h2><div class="ntbody">${(all?NOTES:[cur]).map(noteHTML).join('')}</div><div class="btns">${cta}<button class="btn mint" id="ntOk">확인했어요</button></div></div>`;
+  const cta=withCta?`<button class="btn pink" id="ntGo">${withCta.cta.label}</button>`:'';
+  m.innerHTML=`<div class="sheet nt"><h2>업데이트 안내</h2><div class="ntbody">${list.map(noteHTML).join('')}</div><div class="btns">${cta}<button class="btn mint" id="ntOk">확인했어요</button></div></div>`;
   app.appendChild(m);P.swallowClick(450);
   $('#ntOk').onclick=()=>{P.sfx('click');m.remove()};
-  const go=$('#ntGo');if(go)go.onclick=()=>{P.sfx('good');m.remove();P.profTab=cur.cta.tab||'av';P.go('prof')};
+  const go=$('#ntGo');if(go)go.onclick=()=>{P.sfx('good');m.remove();P.profTab=withCta.cta.tab||'av';P.go('prof')};
 }
 /* 허브에서: 새 버전이 있으면 한 번 보여줘요 (다른 팝업이 떠 있으면 끝날 때까지 기다려요). 처음 시작한 사람에게는 보여주지 않아요. */
 P.showNotes=()=>{
@@ -2809,7 +2817,7 @@ P.showNotes=()=>{
   const t=()=>{
     if(store.nver===cur.v||P.screen()!=='hub'||n++>25)return;
     if(document.querySelector('#app .modal')){setTimeout(t,1500);return}
-    store.nver=cur.v;save();open(false);
+    const prev=store.nver;store.nver=cur.v;save();open(false,prev);
   };
   setTimeout(t,900);
 };
@@ -3609,6 +3617,32 @@ async function call(path,body,ms=7000){
 }
 P.netCall=call;
 
+/* 운영자가 어떤 게임의 기록을 새로 시작시켰다면(서버가 ‘초기화 시각’을 알려줘요), 이 폰에 남은 그 게임의 옛 기록을 지워요.
+   안 그러면 순위표의 ‘내 기록’과 다시 올라가는 점수로 옛 기록이 되살아나요. 포인트·아바타·업적·칭호는 그대로예요. */
+function applyReset(rs){
+  if(!rs||typeof rs!=='object')return;
+  if(!store.rs||typeof store.rs!=='object')store.rs={};
+  const hit=[];
+  for(const g of Object.keys(rs)){
+    const e=Number(rs[g])||0;
+    if(e<=(store.rs[g]||0))continue;
+    store.rs[g]=e;
+    if((store.best[g]||0)>0||(store.sent[g]||0)>0)hit.push(g);
+    delete store.best[g];delete store.sent[g];
+  }
+  if(!hit.length)return;
+  save();
+  const nm=g=>{const x=P.GAMES.find(y=>y.id===g);return x?x.name:g};
+  P.toast(hit.length===1?'‘'+nm(hit[0])+'’ 기록이 새로 시작됐어요. 다시 도전해 봐요!':hit.length+'개 게임의 기록이 새로 시작됐어요. 다시 도전해 봐요!');
+  if(P.netRender)P.netRender();
+}
+/* 처음 등록하는 사람의 기록은 서버에 올라간 적이 없으니, 지금 시점의 초기화 시각을 이미 아는 것으로 둬요 */
+function adoptReset(rs){
+  if(!rs||typeof rs!=='object')return;
+  if(!store.rs||typeof store.rs!=='object')store.rs={};
+  for(const g of Object.keys(rs)){const e=Number(rs[g])||0;if(e>(store.rs[g]||0))store.rs[g]=e}
+}
+
 /* 서버가 있는지 확인 (없으면 NET.on=false 그대로) */
 NET.ready=location.protocol==='file:'?Promise.resolve(false):(async()=>{const r=await call('/api/ping',null,4500);NET.on=!!(r&&r.ok===1);return NET.on})();
 
@@ -3621,6 +3655,7 @@ P.netRegister=async nick=>{
   ensureKey();
   const r=await call('/api/register',{nick,key:store.key,av:store.av||'cat'});
   if(!r)return{fail:1};
+  if(r.ok&&!store.reg)adoptReset(r.rs);
   return r.ok?{ok:1}:{err:r.err||'server'};
 };
 
@@ -3637,7 +3672,7 @@ P.netRefresh=async(force)=>{
   if(!NET.on)return;
   const now=Date.now();if(!force&&now-T.all<20000)return;T.all=now;
   const r=await call('/api/boards');
-  if(r&&r.boards){for(const g in r.boards)NET.boards[g]=r.boards[g];NET.overall=r.overall||[];P.netRender()}
+  if(r&&r.boards){applyReset(r.rs);for(const g in r.boards)NET.boards[g]=r.boards[g];NET.overall=r.overall||[];P.netRender()}
 };
 async function refreshBoard(gid){
   const now=Date.now();if(now-(T.b[gid]||0)<10000)return;T.b[gid]=now;
@@ -3656,8 +3691,9 @@ P.netFlush=async()=>{
     for(const gid of Object.keys(store.best)){
       const b=store.best[gid]||0;
       if(b<=0||(store.sent[gid]||0)>=b)continue;
-      const r=await call('/api/score',{nick:store.nick,key:store.key,av:store.av,tt:P.curTitle?P.curTitle():'',game:gid,score:b});
+      const r=await call('/api/score',{nick:store.nick,key:store.key,av:store.av,tt:P.curTitle?P.curTitle():'',game:gid,score:b,rs:(store.rs&&store.rs[gid])||0});
       if(!r)break;
+      if(r.reset){applyReset(r.rs);continue}
       if(r.ok){store.sent[gid]=Math.max(b,r.best||0);store.avs=store.av;save();T.all=0;T.b[gid]=0}
       else if(r.err==='score'||r.err==='game'){store.sent[gid]=b;save()}
       else if(r.err==='auth'){store.reg=false;save();break}
@@ -3674,7 +3710,7 @@ P.netFlush=async()=>{
 async function ensureReg(){
   ensureKey();
   const r=await call('/api/register',{nick:store.nick,key:store.key,av:store.av||'cat'});
-  if(r&&r.ok){store.reg=true;save();return true}
+  if(r&&r.ok){if(!store.reg)adoptReset(r.rs);store.reg=true;save();return true}
   if(r&&r.err==='taken')conflict();
   return false;
 }
@@ -3774,7 +3810,7 @@ P.netBackup=async force=>{
   const d=bkData(),sig=JSON.stringify(d);if(sig===lastSig)return;
   bking=true;lastBk=now;
   try{
-    const r=await call('/api/backup',{nick:store.nick,key:store.key,data:d},9000);
+    const r=await call('/api/backup',{nick:store.nick,key:store.key,data:d,rs:store.rs||{}},9000);
     if(r&&r.ok)lastSig=sig;else if(r&&r.err==='auth'){store.reg=false;save()}
   }finally{bking=false}
 };
@@ -3808,7 +3844,7 @@ P.netRestore=async(nick,code)=>{
   store.pts=bk.pts||0;store.earned=bk.earned||0;store.total=bk.total||0;store.recs=bk.recs||0;store.buys=bk.buys||0;
   const best=Object.assign({},obj(bk.best));for(const g in obj(r.best))best[g]=Math.max(best[g]||0,r.best[g]);
   store.best=best;store.plays=obj(bk.plays);store.days=Array.isArray(bk.days)?bk.days:[];store.st=obj(bk.st);store.ach=obj(bk.ach);
-  store.sent=Object.assign({},obj(r.best));store.avs=store.av;store.dp={d:'',g:{}};store.pq=[];
+  store.sent=Object.assign({},obj(r.best));store.rs=Object.assign({},obj(r.rs));store.avs=store.av;store.dp={d:'',g:{}};store.pq=[];
   if(bk.sound===false)store.sound=false;
   store.tl={};if(Array.isArray(bk.tl))bk.tl.forEach(id=>{store.tl[id]=Date.now()});
   store.title=bk.ti&&store.tl[bk.ti]?bk.ti:'';store.tts='';store.tnew=[];

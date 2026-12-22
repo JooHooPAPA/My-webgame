@@ -131,12 +131,12 @@ export class Ranking extends DurableObject {
     if (this.sql.exec('SELECT 1 AS o FROM ban WHERE k=?', k).toArray().length) return { err: 'taken' };
     const h = await sha(key), row = this.sql.exec('SELECT h FROM players WHERE k=?', k).toArray()[0];
     if (row) {
-      if (row.h === h || this.sql.exec('SELECT 1 AS o FROM devs WHERE k=? AND h=?', k, h).toArray().length) return { ok: 1, again: 1 };
+      if (row.h === h || this.sql.exec('SELECT 1 AS o FROM devs WHERE k=? AND h=?', k, h).toArray().length) return { ok: 1, again: 1, rs: this.epochs() };
       return { err: 'taken' };
     }
     const now = Date.now();
     this.sql.exec('INSERT INTO players(k,nick,h,av,total,created,seen) VALUES(?,?,?,?,0,?,?)', k, nick, h, av, now, now);
-    return { ok: 1 };
+    return { ok: 1, rs: this.epochs() };
   }
 
   async sync(nick, key, av, tt) {
@@ -160,10 +160,20 @@ export class Ranking extends DurableObject {
     return total;
   }
 
-  async score(nick, key, av, game, score, tt) {
+  /* 게임별 ‘기록 초기화’ 시각 { 게임: 시각 }. 앱이 이걸 보고 자기 폰에 남은 옛 기록을 정리해요 */
+  epochs() {
+    const r = this.sql.exec(`SELECT v FROM meta WHERE k='rs'`).toArray()[0];
+    try { const o = r ? JSON.parse(r.v) : {}; return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
+  }
+
+  async score(nick, key, av, game, score, tt, rs) {
     const k = await this.auth(nick, key);
     if (!k) return { err: 'auth' };
     if (!isGame(game)) return { err: 'game' };
+    /* 초기화 이후 한 번도 순위를 못 받아 본 앱이 옛 기록을 올리면 받지 않아요.
+       옛 앱도 알아서 넘어가도록 err 는 'score' 로 두고, 새 앱은 reset 표시를 보고 폰의 옛 기록을 지워요 */
+    const ep = this.epochs();
+    if ((ep[game] || 0) > (Number.isFinite(rs) ? rs : 0)) return { err: 'score', reset: 1, rs: ep };
     if (!Number.isInteger(score) || score < 1 || score > capOf(game)) return { err: 'score' };
     const now = Date.now(), sus = score > PAR[game] * SUS ? 1 : 0;
     const old = this.sql.exec('SELECT s FROM scores WHERE k=? AND game=?', k, game).toArray()[0];
@@ -271,11 +281,15 @@ export class Ranking extends DurableObject {
     return { ok: 1, week, rank: i + 1, pts: WREWARD[i] };
   }
 
-  async backup(nick, key, data) {
+  async backup(nick, key, data, rs) {
     const k = await this.auth(nick, key);
     if (!k) return { err: 'auth' };
     const d = cleanBackup(data);
     if (!d) return { err: 'data' };
+    /* 초기화된 게임의 기록은, 그 사실을 아직 모르는 앱(옛 앱 포함)이 보낸 백업에서는 빼요.
+       안 그러면 복구 코드로 옛 기록이 되살아날 수 있어요 */
+    const ep = this.epochs(), known = rs && typeof rs === 'object' ? rs : {};
+    for (const g of Object.keys(ep)) if (ep[g] > (Number(known[g]) || 0)) delete d.best[g];
     this.sql.exec('INSERT INTO bk(k,data,t) VALUES(?,?,?) ON CONFLICT(k) DO UPDATE SET data=excluded.data, t=excluded.t', k, JSON.stringify(d), Date.now());
     return { ok: 1 };
   }
@@ -305,7 +319,7 @@ export class Ranking extends DurableObject {
     const b = this.sql.exec('SELECT data FROM bk WHERE k=?', k).toArray()[0];
     let backup = null;
     if (b) { try { backup = JSON.parse(b.data); } catch (e) { backup = null; } }
-    return { ok: 1, nick: row.nick, av: row.av, best, backup };
+    return { ok: 1, nick: row.nick, av: row.av, best, backup, rs: this.epochs() };
   }
 
   rows(game, n) {
@@ -322,7 +336,7 @@ export class Ranking extends DurableObject {
     const boards = {};
     for (const g of Object.keys(PAR)) boards[g] = this.rows(g, 30);
     const overall = this.sql.exec('SELECT nick AS n, av AS k, tt AS t, total AS s FROM players WHERE total>0 ORDER BY total DESC, created ASC LIMIT 50').toArray();
-    return { boards, overall };
+    return { boards, overall, rs: this.epochs() };
   }
 
   /* ---------- 운영자 전용 (키 확인은 바깥에서 끝낸 뒤 불려요) ---------- */
@@ -351,7 +365,7 @@ export class Ranking extends DurableObject {
         return { game: g, plays: r.plays, players: r.players, avgSec: r.plays ? Math.round(r.sec / r.plays) : 0, avgRatio: r.plays ? Math.round(r.sc / r.plays / PAR[g] * 100) : 0, once: r.once, rep: r.rep };
       });
       const flagged = one('SELECT COUNT(*) c FROM scores WHERE sus=1').c;
-      return { ok: 1, players, withPlay, new7, days, d1: { base: d1.base || 0, ret: d1.ret || 0 }, games, flagged };
+      return { ok: 1, players, withPlay, new7, days, d1: { base: d1.base || 0, ret: d1.ret || 0 }, games, flagged, rs: this.epochs() };
     }
     if (op === 'players') {
       return { ok: 1, rows: x(`SELECT p.nick n, p.av av, p.total total, p.created created, p.seen seen, (SELECT COUNT(*) FROM scores s WHERE s.k=p.k) sc, (SELECT COUNT(*) FROM scores s WHERE s.k=p.k AND s.sus=1) sus, (SELECT COALESCE(SUM(n),0) FROM gp WHERE gp.k=p.k) plays FROM players p ORDER BY p.seen DESC LIMIT 300`).toArray() };
@@ -369,6 +383,40 @@ export class Ranking extends DurableObject {
       x('DELETE FROM scores WHERE k=? AND game=?', k, a.game);
       x('DELETE FROM wk WHERE k=? AND game=?', k, a.game);
       return { ok: 1, total: this.recalc(k) };
+    }
+    /* 게임 하나의 기록을 처음부터 다시 시작해요. go 가 true 가 아니면 지우지 않고 ‘미리보기’만 돌려줘요.
+       지우는 것: 누적 기록, 이번 주·이번 달·오늘의 도전 순위 기록, 백업 속 그 게임 최고 기록
+       그대로 두는 것: 포인트, 아바타, 업적, 칭호, 지난 주·지난 달 순위(이미 끝난 보상 기준) */
+    if (op === 'resetgame') {
+      const g = a.game;
+      if (!isGame(g)) return { err: 'game' };
+      const one = (q, ...p) => x(q, ...p).toArray()[0] || {};
+      const wkWhere = `game=? AND (per=? OR per=? OR per LIKE 'D%')`, wp = [g, 'W' + weekStart(now), 'M' + monthOf(now)];
+      const bkHit = () => x('SELECT k, data FROM bk').toArray().filter(r => { try { const d = JSON.parse(r.data); return d && d.best && d.best[g] !== undefined; } catch (e) { return false; } });
+      if (a.go !== true) {
+        return {
+          ok: 1, dry: 1, game: g,
+          scores: one('SELECT COUNT(*) c FROM scores WHERE game=?', g).c,
+          wk: one(`SELECT COUNT(*) c FROM wk WHERE ${wkWhere}`, ...wp).c,
+          bk: bkHit().length,
+          gp: one('SELECT COUNT(*) c FROM gp WHERE game=?', g).c,
+          top: x('SELECT p.nick n, s.s s FROM scores s JOIN players p ON p.k=s.k WHERE s.game=? ORDER BY s.s DESC, s.t ASC LIMIT 5', g).toArray(),
+          last: this.epochs()[g] || 0,
+        };
+      }
+      const removedScores = x('SELECT p.nick n, s.s s, s.t t, s.sus sus FROM scores s JOIN players p ON p.k=s.k WHERE s.game=? ORDER BY s.s DESC, s.t ASC', g).toArray();
+      const removedWk = x(`SELECT w.per per, p.nick n, w.s s, w.t t FROM wk w JOIN players p ON p.k=w.k WHERE w.game=? AND (w.per=? OR w.per=? OR w.per LIKE 'D%') ORDER BY w.per, w.s DESC`, ...wp).toArray();
+      const keys = x('SELECT k FROM scores WHERE game=?', g).toArray().map(r => r.k);
+      x('DELETE FROM scores WHERE game=?', g);
+      x(`DELETE FROM wk WHERE ${wkWhere}`, ...wp);
+      for (const k of keys) this.recalc(k);
+      let bks = 0;
+      for (const r of bkHit()) { const d = JSON.parse(r.data); delete d.best[g]; x('UPDATE bk SET data=? WHERE k=?', JSON.stringify(d), r.k); bks++; }
+      if (a.stats === true) x('DELETE FROM gp WHERE game=?', g);
+      const ep = this.epochs();
+      ep[g] = Math.max(now, (ep[g] || 0) + 1);
+      x(`INSERT INTO meta(k,v) VALUES('rs',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`, JSON.stringify(ep));
+      return { ok: 1, game: g, at: ep[g], scores: removedScores.length, wk: removedWk.length, bk: bks, stats: a.stats === true, removed: { scores: removedScores, wk: removedWk } };
     }
     if (op === 'delplayer') {
       const k = String(a.nick || '').toLowerCase();
@@ -453,10 +501,10 @@ export default {
       }
 
       if (p === '/api/register') return json(await rk.register(b.nick, b.key, b.av));
-      if (p === '/api/score') return json(await rk.score(b.nick, b.key, b.av, b.game, b.score, b.tt));
+      if (p === '/api/score') return json(await rk.score(b.nick, b.key, b.av, b.game, b.score, b.tt, b.rs));
       if (p === '/api/sync') return json(await rk.sync(b.nick, b.key, b.av, b.tt));
       if (p === '/api/plays') return json(await rk.plays(b.nick, b.key, b.ev));
-      if (p === '/api/backup') return json(await rk.backup(b.nick, b.key, b.data));
+      if (p === '/api/backup') return json(await rk.backup(b.nick, b.key, b.data, b.rs));
       if (p === '/api/recovery') return json(await rk.recovery(b.nick, b.key));
       if (p === '/api/restore') return json(await rk.restore(b.nick, b.code, b.key));
       if (p === '/api/wclaim') return json(await rk.wclaim(b.nick, b.key));

@@ -34,6 +34,12 @@ button.gh{background:transparent;color:var(--fg);border:1px solid var(--line)}
 .mut{color:var(--mut);font-size:.85rem}
 .warn{color:var(--warn)}.bad-t{color:var(--bad)}.ok-t{color:var(--ok)}
 #msg{min-height:1.4em}
+select{font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);min-width:0;flex:1}
+label.ck{display:flex;gap:8px;align-items:flex-start;font-size:.9rem}
+label.ck input{width:auto;margin-top:4px}
+button:disabled{opacity:.4;cursor:default}
+.box{background:var(--bg);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px}
+ul.l{margin:0;padding-left:1.1em}
 </style>
 </head>
 <body>
@@ -56,6 +62,12 @@ async function api(op,body){
   const r=await fetch('/api/admin/'+op,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({key:KEY},body||{}))});
   let j=null;try{j=await r.json()}catch(e){}
   return {status:r.status,j};
+}
+let RGMSG='',RGPREV=null;
+const fdt=t=>{const d=new Date(t+9*36e5),z=n=>String(n).padStart(2,'0');return (d.getUTCMonth()+1)+'/'+d.getUTCDate()+' '+z(d.getUTCHours())+':'+z(d.getUTCMinutes())};
+function saveFile(name,obj){
+  const u=URL.createObjectURL(new Blob([JSON.stringify(obj,null,1)],{type:'application/json'})),a=document.createElement('a');
+  a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
 }
 const ago=t=>{const m=Math.round((Date.now()-t)/60000);if(m<1)return'방금';if(m<60)return m+'분 전';const h=Math.round(m/60);if(h<48)return h+'시간 전';return Math.round(h/24)+'일 전'};
 async function load(){
@@ -91,14 +103,57 @@ function draw(S,P,F){
   <section class="card"><h2>최근 7일</h2><div class="sc"><table><tr><th>날짜</th><th>접속자</th><th>플레이 수</th></tr>${days}</table></div></section>
   <section class="card"><h2>게임별</h2><div class="sc"><table><tr><th>게임</th><th>플레이</th><th>인원</th><th>1판만</th><th>3판 이상</th><th>평균 시간</th><th>기준 대비 점수</th></tr>${gr}</table></div><p class="mut" style="margin:10px 0 0">‘1판만’이 높은 게임은 한 번 하고 떠나는 사람이 많다는 뜻이에요(주황색은 60% 이상). 기준 대비 점수가 너무 낮거나 높으면 난이도를 손봐야 해요.</p></section>
   <section class="card"><h2>의심 기록 (기준점의 6배 초과)</h2><div class="sc"><table><tr><th>닉네임</th><th>게임</th><th>점수</th><th>기준 대비</th><th></th></tr>${fr}</table></div></section>
+  <section class="card" id="rgCard"><h2>게임별 기록 초기화</h2>
+    <p class="mut" style="margin:0 0 10px">게임을 크게 바꿨을 때, 그 게임의 순위를 처음부터 다시 시작해요. <b>누적 기록, 이번 주·이번 달·오늘의 도전 기록, 복구용 백업 속 그 게임 최고 기록</b>이 지워져요. 포인트·아바타·업적·칭호, 이미 끝난 지난 주·지난 달 순위는 그대로예요. 사람들 폰에 남은 그 게임 기록도 다음에 접속할 때 알아서 정리돼요. <b class="bad-t">되돌릴 수 없어요.</b> 지운 기록은 파일로 자동 저장돼요.</p>
+    <div class="row"><select id="rgGame">${Object.keys(NAMES).map(g=>`<option value="${esc(g)}">${esc(NAMES[g])}</option>`).join('')}</select><button class="gh" id="rgPrev">미리보기</button></div>
+    <div id="rgBox" style="margin-top:10px"></div>
+    <p id="rgMsg" class="${RGMSG&&RGMSG.startsWith('초기화')?'ok-t':'bad-t'}" style="min-height:1.4em;margin:10px 0 0">${esc(RGMSG)}</p>
+    ${S.rs&&Object.keys(S.rs).length?`<p class="mut" style="margin:6px 0 0">지금까지 초기화한 게임: ${Object.keys(S.rs).sort((a,b)=>S.rs[b]-S.rs[a]).map(g=>esc(NAMES[g]||g)+' ('+fdt(S.rs[g])+')').join(', ')}</p>`:''}
+  </section>
   <section class="card"><h2>플레이어 (${P.length}명)</h2><div class="sc"><table><tr><th>닉네임</th><th>종합</th><th>판수</th><th>마지막</th><th>의심</th><th></th></tr>${pr}</table></div><p id="amsg" class="mut" style="min-height:1.4em;margin:10px 0 0"></p></section>
   <div><button class="gh" id="reload">새로고침</button> <button class="gh" id="out">나가기</button></div>`;
 }
+function rgDraw(pv){
+  const b=$('#rgBox');if(!b)return;
+  if(!pv){b.innerHTML='';return}
+  const g=pv.game,nm=esc(NAMES[g]||g);
+  b.innerHTML=`<div class="box"><div><b>${nm}</b>을(를) 초기화하면</div><ul class="l"><li>누적 기록 <b>${pv.scores}</b>개</li><li>이번 주·이번 달·오늘의 도전 기록 <b>${pv.wk}</b>개</li><li>백업 속 최고 기록 <b>${pv.bk}</b>개</li></ul>
+  ${pv.top.length?`<div class="mut">지금 상위: ${pv.top.map(t=>esc(t.n)+' '+t.s.toLocaleString('ko-KR')).join(' · ')}</div>`:'<div class="mut">지울 기록이 없어요</div>'}
+  <label class="ck"><input type="checkbox" id="rgStats" checked><span>플레이 통계(평균 시간·기준 대비 점수·1판만 비율)도 함께 지우기 <span class="mut">(${pv.gp}명분)</span></span></label>
+  <input id="rgType" autocomplete="off" placeholder="확인: 게임 이름을 그대로 입력 → ${nm}">
+  <button class="bad" id="rgGo" disabled>초기화하기</button></div>`;
+}
+document.addEventListener('input',e=>{
+  if(e.target.id!=='rgType'||!RGPREV)return;
+  const g=$('#rgGame').value,ok=e.target.value.trim()===(NAMES[g]||g);
+  const b=$('#rgGo');if(b)b.disabled=!ok;
+});
+document.addEventListener('change',e=>{if(e.target.id==='rgGame'){RGPREV=null;RGMSG='';rgDraw(null);const m=$('#rgMsg');if(m)m.textContent=''}});
 document.addEventListener('click',async e=>{
   const t=e.target.closest('button');if(!t)return;
   const say=m=>{const a=$('#amsg');if(a)a.textContent=m};
   if(t.id==='go'){KEY=$('#key').value.trim();if(KEY)load();return}
   if(t.id==='reload'){load();return}
+  if(t.id==='rgPrev'){
+    const g=$('#rgGame').value;RGMSG='';$('#rgMsg').textContent='';
+    const r=await api('resetgame',{game:g});
+    if(r.j&&r.j.ok&&r.j.dry){RGPREV=r.j;rgDraw(r.j)}else{RGPREV=null;rgDraw(null);$('#rgMsg').className='bad-t';$('#rgMsg').textContent='미리보기를 못 불러왔어요'}
+    return;
+  }
+  if(t.id==='rgGo'){
+    if(!RGPREV)return;
+    const g=RGPREV.game,nm=NAMES[g]||g;
+    if($('#rgType').value.trim()!==nm)return;
+    t.disabled=true;t.textContent='초기화 중...';
+    const stats=!!($('#rgStats')&&$('#rgStats').checked);
+    const r=await api('resetgame',{game:g,go:true,stats});
+    if(r.j&&r.j.ok&&!r.j.dry){
+      const d=new Date(Date.now()+9*36e5).toISOString().slice(0,16).replace(/[-:T]/g,'');
+      try{saveFile('ppworld-reset-'+g+'-'+d+'.json',{game:g,name:nm,at:r.j.at,removed:r.j.removed})}catch(_){}
+      RGMSG='초기화했어요: '+nm+' (누적 '+r.j.scores+'개, 주간·월간 '+r.j.wk+'개, 백업 '+r.j.bk+'개). 지운 기록은 파일로 저장했어요.';
+    }else RGMSG='실패했어요 ('+((r.j&&r.j.err)||r.status)+')';
+    RGPREV=null;load();return;
+  }
   if(t.id==='out'){KEY='';try{sessionStorage.removeItem('ppadm')}catch(_){}location.reload();return}
   if(t.dataset.ds){const [n,g]=t.dataset.ds.split('|');if(!confirm(n+'님의 '+(NAMES[g]||g)+' 기록을 삭제할까요?'))return;const r=await api('delscore',{nick:n,game:g});say(r.j&&r.j.ok?'삭제했어요':'실패했어요');load();return}
   if(t.dataset.dp||t.dataset.db){const n=t.dataset.dp||t.dataset.db,ban=!!t.dataset.db;if(!confirm(n+'님의 모든 기록을 삭제'+(ban?'하고 이 닉네임을 다시 못 쓰게 막을까요?':'할까요?')))return;const r=await api('delplayer',{nick:n,ban});say(r.j&&r.j.ok?'삭제했어요':'실패했어요');load();return}
