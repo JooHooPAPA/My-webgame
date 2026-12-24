@@ -53,6 +53,16 @@ function cleanBackup(d) {
   o.tl = (Array.isArray(d.tl) ? d.tl : []).filter(x => typeof x === 'string' && TTID.test(x)).slice(0, 200);
   o.ti = typeof d.ti === 'string' && TTID.test(d.ti) ? d.ti : '';
   for (const k of ['dcn', 'shr', 'wk1', 'wk3']) o[k] = int(d[k], 1e6);
+  /* 뽑기: 뽑기권, 천장 횟수, 같은 캐릭터 여분 개수, 전환 보상 여부 */
+  const dd = d.tk && typeof d.tk === 'object' ? d.tk : {}, pp = d.pt && typeof d.pt === 'object' ? d.pt : {};
+  o.tk = { g: int(dd.g, 9999), s: int(dd.s, 9999) };
+  o.pt = { gl: int(pp.gl, 999), gm: int(pp.gm, 999), sl: int(pp.sl, 999) };
+  o.cp = {};
+  if (d.cp && typeof d.cp === 'object') for (const k of Object.keys(d.cp).slice(0, 80)) if (AVID.test(k) && Number.isFinite(d.cp[k])) o.cp[k] = int(d.cp[k], 999);
+  o.gn = int(d.gn, 1e6);
+  o.conv = d.conv ? 1 : 0;
+  o.ld = typeof d.ld === 'string' && DAY.test(d.ld) ? d.ld : '';
+  o.dcd = (Array.isArray(d.dcd) ? d.dcd : []).filter(x => typeof x === 'string' && DAY.test(x)).slice(-80);
   o.sound = d.sound !== false;
   return o;
 }

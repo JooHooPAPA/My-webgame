@@ -134,7 +134,9 @@ svg.buddy{display:block;overflow:visible}
 .row.me{background:#fff3b0}
 .row .no{width:2.2rem;height:2.2rem;flex:none;display:grid;place-items:center;border:3px solid var(--ink);border-radius:50%;background:#e8e4f5;font-size:1.1rem}
 .row:nth-child(1) .no{background:var(--sun)}.row:nth-child(2) .no{background:#dfe6ee}.row:nth-child(3) .no{background:#f0b27a}
-.row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:1.2rem}
+.row .nm{flex:1;min-width:0;display:flex;align-items:center;gap:.4em;overflow:hidden;white-space:nowrap;font-size:1.2rem}
+.row .nm .tt{flex:0 1 auto;margin:0;vertical-align:baseline;max-width:7.5em}
+.row .nn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row .vv{font-size:1.4rem;font-variant-numeric:tabular-nums}
 .note{font-size:.95rem;opacity:.75;text-align:center;margin:.3rem 0 0}
 .scr-head{padding-block:max(10px,env(safe-area-inset-top,0px)) 6px;flex:none}
@@ -182,7 +184,9 @@ input.txt:focus-visible{outline:4px dashed var(--grape);outline-offset:2px}
 .me:focus-visible,.ibtn:focus-visible,.atile:focus-visible,.ptab:focus-visible{outline:4px dashed var(--grape);outline-offset:3px}
 .me .tx{min-width:0;display:flex;flex-direction:column;line-height:1.12}
 .me .nm{font-weight:400;font-size:1.12rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.me .sb{font-size:.8rem;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.me .ttl{display:flex;min-width:0}.me .ttl:empty{display:none}
+.me .ttl .tt{flex:0 1 auto;max-width:100%;margin:0 0 .22rem;font-size:.72rem;line-height:1.25}
+.me .nm{line-height:1.2}
 .ibtn{flex:none;width:42px;height:42px;display:grid;place-items:center;background:var(--paper);border:4px solid var(--ink);border-radius:50%;box-shadow:0 4px 0 var(--ink);cursor:pointer;padding:0;color:var(--ink)}
 .ibtn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
 .ibtn svg{width:22px;height:22px;display:block}
@@ -407,6 +411,178 @@ input.txt:focus-visible{outline:4px dashed var(--grape);outline-offset:2px}
 .ptabs{gap:.4rem}
 .ptab{font-size:1rem}
 @media(prefers-reduced-motion:reduce){.tt,.tt::before,.tt::after{animation:none!important}#pScore.bump,.gflash,.fsp,.bar.low,.box.warn5::after{animation:none}}</style>
+<style>
+/* 뽑기 화면: 기계 · 캡슐 · 연출 · 도감 (밝은 아케이드 = 일반, 눈 오는 밤 = 연말 한정) */
+.shtabs{padding-top:16px;gap:.4rem}
+.shtabs .chip{position:relative}
+.shtabs .chip{flex:1 1 0;min-width:0;padding:.25em .1em;text-align:center;font-size:clamp(.82rem,3.9vw,1.05rem);white-space:nowrap}
+.shtabs .chip .dd{position:absolute;right:-4px;top:-13px;font-style:normal;font-size:.68rem;background:#ff5a6e;color:#fff;border:2px solid var(--ink);border-radius:999px;padding:0 .5em;line-height:1.35;white-space:nowrap}
+.shtabs .chip[aria-pressed=true].ltdc{background:#2f2a72}
+.gstage{position:relative;border:5px solid var(--ink);border-radius:28px;box-shadow:0 8px 0 var(--ink);overflow:hidden;padding:12px 10px 16px;display:flex;flex-direction:column;align-items:center;gap:10px;background:linear-gradient(#ffe3f1,#d4efff);isolation:isolate}
+.gstage::before{content:'';position:absolute;inset:0;background:radial-gradient(circle,rgba(255,255,255,.85) 3px,transparent 4px) 0 0/34px 34px;opacity:.65;pointer-events:none;z-index:-1}
+.gstage.ltd{background:linear-gradient(#141a4a,#2f2a72 58%,#5a3d8c);color:#fff}
+.gstage.ltd::before{inset:-368px 0 0 0;opacity:.8;background:radial-gradient(circle,#fff 2px,transparent 3px) 0 0/46px 46px,radial-gradient(circle,rgba(255,255,255,.75) 1.5px,transparent 2.5px) 23px 31px/92px 92px;animation:gsnow 16s linear infinite}
+@keyframes gsnow{to{transform:translateY(368px)}}
+.gstage .gtop{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;min-height:2em}
+.gchip{display:inline-flex;align-items:center;gap:.4em;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:999px;padding:.05em .75em;font-size:.95rem;box-shadow:0 3px 0 var(--ink);white-space:nowrap}
+.gchip svg{width:1.3em;height:1.3em;flex:none}
+.gchip.dd{background:#ff5a6e;color:#fff}
+.gm{width:min(60vw,240px);height:auto;display:block;overflow:visible;filter:drop-shadow(0 8px 0 rgba(42,31,61,.22))}
+.gm .knob{transform-box:fill-box;transform-origin:center}
+.gm.pulling .knob{animation:gspin .5s ease-in-out 2}
+@keyframes gspin{to{transform:rotate(360deg)}}
+.gm .pc{transform-box:fill-box;transform-origin:center;animation:gbob 2.6s ease-in-out infinite}
+@keyframes gbob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-3px) rotate(6deg)}}
+.gm .tl{animation:gtw 1.6s ease-in-out infinite}
+@keyframes gtw{0%,100%{opacity:.35}50%{opacity:1}}
+.gshake{animation:gshk .12s linear infinite}
+@keyframes gshk{0%{transform:translate(-3px,0) rotate(-1.4deg)}50%{transform:translate(3px,1px) rotate(1.4deg)}100%{transform:translate(-3px,0) rotate(-1.4deg)}}
+.gbtns{display:flex;gap:10px;width:100%;max-width:420px}
+.gbtn{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:.35em .3em .5em;line-height:1.15;position:relative}
+.gbtn b{font-weight:400;font-size:1.4rem}
+.gbtn small{font-size:.98rem;display:inline-flex;align-items:center;gap:.3em}
+.gbtn small svg{width:1.2em;height:1.2em}
+.gbtn.no{filter:grayscale(.75);opacity:.7}
+.gbtn .bd{position:absolute;top:-12px;right:-4px;font-size:.7rem;background:#fff;color:var(--ink);border:2px solid var(--ink);border-radius:999px;padding:0 .5em;white-space:nowrap}
+.glinks{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.gpity{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.gpity span{font-size:.82rem;background:rgba(255,255,255,.85);color:var(--ink);border:2px solid var(--ink);border-radius:999px;padding:.05em .7em}
+.gpity b{font-weight:400;color:#e0457b}
+.gstage.ltd .gpity span{background:rgba(255,255,255,.92)}
+.glineup{display:flex;gap:3px;justify-content:center;flex-wrap:wrap;max-width:100%}
+.glineup .afr{margin:1px;border-width:3px}
+.glineup .afr.sil .buddy{filter:brightness(0);opacity:.4}
+.gbanner{width:100%;font-size:.95rem;line-height:1.35;text-align:center;background:#fff3b0;color:var(--ink);border:3px solid var(--ink);border-radius:14px;padding:.35rem .6rem}
+.gbanner.red{background:#ffd9de}
+.gcl{display:flex;flex-direction:column;align-items:center;gap:.7rem;padding:1.6rem 1rem 1.8rem;text-align:center}
+.gcl p{margin:0;font-size:1.1rem;line-height:1.45}
+/* 확률 · 기록 시트 */
+.sheet.gt{max-height:88vh;width:min(94vw,440px);align-items:stretch;text-align:left}
+.sheet.gt h2{text-align:center;font-size:1.7rem}
+.sheet.gt .btns{align-self:center}
+.otb{width:100%;border-collapse:collapse;font-size:.98rem}
+.otb td,.otb th{padding:.32rem .25rem;border-bottom:2px dashed rgba(42,31,61,.25);text-align:right;font-weight:400;white-space:nowrap}
+.otb td:first-child,.otb th:first-child{text-align:left}
+.otb th{font-size:.82rem;opacity:.7}
+.gl{margin:0;padding-left:1.1em;font-size:.92rem;line-height:1.5}
+.hrow{display:flex;align-items:center;gap:.6rem;padding:.25rem 0;border-bottom:2px dashed rgba(42,31,61,.2)}
+.hrow .afr{margin:0}
+.hrow .mid{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}
+.hrow .mid span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hrow small{font-size:.75rem;opacity:.65}
+.hlist{width:100%;overflow:auto;max-height:52vh;overscroll-behavior:contain}
+/* 뽑기 연출 화면 */
+.gov{background:radial-gradient(circle at 50% 38%,#3b2a70,#120a2a 78%);z-index:40;flex-direction:column;padding:0;overflow:hidden;align-items:stretch;justify-content:flex-start}
+.gov.ltd{background:radial-gradient(circle at 50% 38%,#2d4fa3,#0a1038 78%)}
+.gov.ltd::after{content:'';position:absolute;left:0;right:0;top:-368px;bottom:0;background:radial-gradient(circle,#fff 2px,transparent 3px) 0 0/46px 46px,radial-gradient(circle,rgba(255,255,255,.7) 1.5px,transparent 2.5px) 23px 31px/92px 92px;opacity:.55;animation:gsnow 14s linear infinite;pointer-events:none}
+.gstg{position:relative;flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;overflow:hidden;z-index:1}
+.gbt{position:relative;z-index:2;flex:none;width:100%;padding:8px 16px calc(14px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;justify-content:center;align-items:center;min-height:84px;flex-wrap:wrap}
+.gbt .btn{min-width:0;font-size:1.25rem}
+.gsk{position:absolute;right:max(12px,env(safe-area-inset-right,0px));top:max(12px,env(safe-area-inset-top,0px));z-index:6;font-size:.95rem;padding:.25em .9em;border-radius:999px;background:rgba(255,255,255,.9);box-shadow:0 3px 0 var(--ink)}
+.gsk:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.gmw{position:relative;width:min(62vw,250px);flex:none}
+.gmw .gm{width:100%}
+.gcw{position:absolute;left:59.6%;top:0;width:34%;margin-left:-17%;pointer-events:none;z-index:3}
+.gcw .cap{width:100%}
+.gbr{flex:0 0 100%;height:0}
+.cap{position:relative;display:block;width:min(46vw,190px);aspect-ratio:1;--rc:#b9c2d6;padding:0;border:0;background:none;cursor:pointer}
+.cap svg{width:100%;height:100%;overflow:visible;display:block}
+.cap .ct,.cap .cb{transform-box:fill-box;transform-origin:center}
+.cap.glow{filter:drop-shadow(0 0 16px var(--rc)) drop-shadow(0 0 30px var(--rc))}
+.cap.cw{animation:gcw .5s ease-in-out infinite}
+@keyframes gcw{0%,100%{transform:rotate(-7deg) scale(1)}50%{transform:rotate(7deg) scale(1.06)}}
+.cap.pulse{animation:gcp .9s ease-in-out infinite}
+@keyframes gcp{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.cap.open .ct{animation:gct .6s ease-out forwards}
+.cap.open .cb{animation:gcb .6s ease-out forwards}
+@keyframes gct{to{transform:translate(-34px,-96px) rotate(-42deg);opacity:0}}
+@keyframes gcb{to{transform:translate(34px,64px) rotate(38deg);opacity:0}}
+.gtap{font-size:1.2rem;color:#fff;text-shadow:0 2px 0 var(--ink);animation:gtp 1s ease-in-out infinite;margin:0}
+@keyframes gtp{0%,100%{opacity:.4}50%{opacity:1}}
+.grays{position:absolute;left:50%;top:var(--ry,40%);width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;background:repeating-conic-gradient(from 0deg,transparent 0 9deg,var(--rc,#fff) 9deg 18deg);-webkit-mask-image:radial-gradient(circle,#000 0,rgba(0,0,0,.55) 12%,transparent 42%);mask-image:radial-gradient(circle,#000 0,rgba(0,0,0,.55) 12%,transparent 42%);opacity:.55;animation:grot 14s linear infinite;pointer-events:none;will-change:transform}
+.grays.myth{--rc:#fff;background:repeating-conic-gradient(from 0deg,#ff7ab8 0 6deg,#ffd23f 6deg 12deg,#5ef0b6 12deg 18deg,#6fb6ff 18deg 24deg,#b88cff 24deg 30deg);opacity:.62;animation-duration:9s}
+@keyframes grot{to{transform:rotate(360deg)}}
+.gflash{position:absolute;inset:0;background:#fff;pointer-events:none;opacity:0;z-index:5}
+.gflash.on{animation:gfl .75s ease-out}
+.gflash.myth{background:linear-gradient(120deg,#ff7ab8,#ffd23f,#5ef0b6,#6fb6ff,#b88cff)}
+.gflash.myth.on{animation-duration:1.2s}
+@keyframes gfl{0%{opacity:0}12%{opacity:1}100%{opacity:0}}
+.gpt{position:absolute;left:50%;top:var(--py,40%);width:var(--s,10px);height:var(--s,10px);margin:-5px 0 0 -5px;border-radius:3px;background:var(--c);opacity:0;pointer-events:none;z-index:4;animation:gpt var(--t,1s) cubic-bezier(.1,.7,.3,1) var(--dl,0s) forwards}
+.gpt.st{border-radius:0;clip-path:polygon(50% 0,62% 36%,100% 38%,70% 60%,80% 100%,50% 76%,20% 100%,30% 60%,0 38%,38% 36%)}
+@keyframes gpt{0%{transform:translate(0,0) rotate(0) scale(.4);opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(1);opacity:0}}
+.gscr{animation:gsc .5s linear}
+@keyframes gsc{0%,100%{transform:translate(0,0)}15%{transform:translate(-7px,4px)}30%{transform:translate(6px,-5px)}45%{transform:translate(-5px,-3px)}60%{transform:translate(5px,4px)}80%{transform:translate(-2px,2px)}}
+.grv{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;z-index:2}
+.gav{position:relative;display:grid;place-items:center;flex:none}
+.gav svg{display:block;overflow:visible;filter:brightness(0) drop-shadow(0 0 10px var(--rc,#fff));transform:scale(.3);opacity:0}
+.gav.in svg{opacity:1;transform:scale(1);animation:gavin .55s cubic-bezier(.3,1.6,.5,1) backwards}
+@keyframes gavin{from{transform:scale(.3);opacity:0}}
+.gav.col svg{filter:brightness(1) drop-shadow(0 0 14px var(--rc,#fff));transition:filter .7s ease-out}
+.gav.bnc svg{animation:gbn 1.4s ease-in-out infinite}
+@keyframes gbn{0%,100%{transform:scale(1) translateY(0)}50%{transform:scale(1.03) translateY(-5px)}}
+.gnm{font-size:2.1rem;color:#fff;-webkit-text-stroke:.14em var(--ink);paint-order:stroke fill;text-shadow:0 4px 0 var(--ink);line-height:1.1;text-align:center;margin:0;opacity:0}
+.gtags{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;opacity:0}
+.gtags .tchip{font-size:1rem;padding:0 .9em}
+.gnew{background:#ff3d6e;color:#fff;border:3px solid var(--ink);border-radius:999px;padding:0 .75em;font-size:1.1rem;animation:gnp .8s ease-in-out infinite}
+@keyframes gnp{0%,100%{transform:scale(1) rotate(-3deg)}50%{transform:scale(1.12) rotate(3deg)}}
+.gdup{color:#fff;font-size:1rem;background:rgba(0,0,0,.4);border-radius:999px;padding:.1em .9em;opacity:0}
+.gnm.in,.gtags.in,.gdup.in{animation:gup .45s cubic-bezier(.3,1.5,.5,1) forwards}
+@keyframes gup{from{transform:translateY(18px) scale(.8);opacity:0}to{transform:none;opacity:1}}
+.gmyth{position:absolute;top:9%;left:0;right:0;text-align:center;font-size:3.1rem;color:#fff;-webkit-text-stroke:.12em var(--ink);paint-order:stroke fill;text-shadow:0 0 18px #ff4fa3,0 0 36px #ffd23f,0 5px 0 var(--ink);z-index:6;margin:0;pointer-events:none;animation:gmy 1.6s ease-out both}
+@keyframes gmy{0%{transform:scale(2.4);opacity:0}25%{transform:scale(1);opacity:1}85%{opacity:1}100%{transform:scale(1);opacity:.0}}
+.gleg{top:9%;font-size:2.4rem;text-shadow:0 0 16px #ffb020,0 4px 0 var(--ink)}
+/* 10연 */
+.gg10{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;width:min(94vw,430px);z-index:2}
+.gcell{position:relative;aspect-ratio:1/1.12;display:grid;place-items:center;background:rgba(255,255,255,.14);border:3px solid rgba(255,255,255,.35);border-radius:16px;cursor:pointer;padding:0;min-width:0;--rc:#b9c2d6;color:var(--ink);font-family:inherit}
+.gcell .cap{width:92%;animation:gdrop .55s cubic-bezier(.3,1.5,.5,1) both var(--d,0s)}
+@keyframes gdrop{from{transform:translateY(-220%) rotate(-40deg);opacity:0}to{transform:none;opacity:1}}
+.gcell.waiting .cap{animation:gdrop .55s cubic-bezier(.3,1.5,.5,1) both var(--d,0s),gcp 1.1s ease-in-out infinite 1s}
+.gcell .cap.glow{filter:drop-shadow(0 0 7px var(--rc))}
+.gcell.opened{background:#fffdf7;border-color:var(--rc);box-shadow:0 0 0 3px var(--ink);cursor:default;align-content:center;grid-template-rows:1fr auto;padding:3px 1px 2px;gap:0}
+.gcell.opened.r3{background:#fff3c8}
+.gcell.opened.r4{background:linear-gradient(135deg,#ffe3f1,#e3f1ff,#fff3c8)}
+.gcell .ci{display:grid;place-items:center;animation:gci .45s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes gci{from{transform:scale(.2);opacity:0}to{transform:none;opacity:1}}
+.gcell .cn{font-size:.62rem;line-height:1.15;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
+.gcell .nw{position:absolute;left:-5px;top:-7px;background:#ff3d6e;color:#fff;border:2px solid var(--ink);border-radius:8px;font-size:.62rem;line-height:1.3;padding:0 .35em;z-index:2}
+.gcell .xn{position:absolute;right:-3px;top:-7px;background:#2a1f3d;color:#fff;border-radius:8px;font-size:.62rem;line-height:1.3;padding:0 .35em;z-index:2}
+.gcell .bst{position:absolute;inset:-3px;border-radius:16px;pointer-events:none;animation:gbst .7s ease-out forwards;border:3px solid var(--rc)}
+@keyframes gbst{from{transform:scale(.9);opacity:1}to{transform:scale(1.35);opacity:0}}
+.gsum{color:#fff;font-size:1rem;text-align:center;z-index:2;margin:0;text-shadow:0 2px 0 var(--ink)}
+.glayer{position:absolute;inset:0;z-index:7;background:radial-gradient(circle at 50% 38%,#3b2a70,#120a2a 78%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;overflow:hidden}
+.gov.ltd .glayer{background:radial-gradient(circle at 50% 38%,#2d4fa3,#0a1038 78%)}
+/* 도감 */
+.dsub{display:flex;gap:.5rem;padding:10px 2px 8px}
+.dsub .chip{flex:1 1 0;text-align:center;padding:.25em .1em}
+.dhead{display:flex;align-items:center;gap:.7rem;background:var(--paper);border:4px solid var(--ink);border-radius:18px;box-shadow:0 4px 0 var(--ink);padding:.5rem .8rem;margin-bottom:6px}
+.dhead .t{font-size:1.15rem;white-space:nowrap}
+.dhead .pg{flex:1;height:14px;background:#fff;border:3px solid var(--ink);border-radius:999px;overflow:hidden}
+.dhead .pg i{display:block;height:100%;background:var(--mint)}
+.dhead .pc2{font-size:1.15rem;white-space:nowrap;color:#e0457b}
+.atile.sil{background:#ece9f5;border-color:var(--tc)}
+.atile.sil .buddy{filter:brightness(0);opacity:.32}
+.atile.sil .an{opacity:.55}
+.atile .cx{position:absolute;right:-5px;top:-7px;background:var(--ink);color:#fff;border-radius:999px;font-size:.72rem;line-height:1.4;padding:0 .5em;z-index:2}
+.atile.on .tag{background:var(--mint)}
+.dtl{display:flex;flex-wrap:wrap;gap:8px 6px;padding:2px 0 8px}
+.dtl .tbt{border:0;background:none;padding:0;margin:0;cursor:pointer;font-family:inherit;font-size:1rem;color:var(--ink);max-width:100%}
+.dtl .tbt .tt{margin:0;font-size:.88rem}
+.dtl .tbt.lk .tt{background:#e6e3ef;color:#8d86a5;box-shadow:none;border-color:#8d86a5;animation:none}
+.dtl .tbt.lk .tt::before,.dtl .tbt.lk .tt::after{display:none}
+.dsc{margin:0;font-size:1rem;line-height:1.5}
+.dsc.pgb{width:100%;height:14px;background:#fff;border:3px solid var(--ink);border-radius:999px;overflow:hidden}
+.dsc.pgb i{display:block;height:100%;background:var(--mint)}
+.gcapw{display:flex;flex-direction:column;align-items:center;gap:14px;z-index:2}
+.gbt .btn.no{filter:grayscale(.75);opacity:.7}
+.gbt .btn small{display:inline-flex;align-items:center;gap:.3em;font-size:.95rem}
+.gbt .btn small svg{width:1.2em;height:1.2em}
+.skp .gav svg{animation:none!important;transform:none;opacity:1;transition:none}
+.skp .gnm,.skp .gtags,.skp .gdup,.skp .gcell .ci{animation:none!important}
+.skp .gnm.in,.skp .gtags.in,.skp .gdup.in{opacity:1;transform:none}
+.skp .grays{animation-play-state:running}
+@media(max-height:640px){.gm{width:min(50vw,200px)}.gmw{width:min(52vw,210px)}.gnm{font-size:1.7rem}.gstage{gap:6px}}
+@media(prefers-reduced-motion:reduce){.grays,.gstage.ltd::before,.gov.ltd::after,.gm .pc,.gm .tl,.cap.pulse,.gav.bnc svg{animation:none!important}}
+</style>
 <div id="app"></div><script>
 (()=>{
 'use strict';
@@ -422,7 +598,7 @@ const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 
 /* ---------- 저장소 ---------- */
 const KEY='ppworld.v2';
-const DEF=()=>({nick:'',av:'cat',owned:['cat'],pts:0,earned:0,sound:true,best:{},plays:{},total:0,days:[],recs:0,buys:0,st:{},ach:{},key:'',reg:false,sent:{},avs:'',dp:{d:'',g:{}},pq:[],rc:'',rcSeen:false,bkAt:0,bkDirty:false,dc:{d:'',n:0},wchk:'',sseen:'',vib:true,nver:'',tl:{},tnew:[],title:'',tts:'',dcn:0,shr:0,wk1:0,wk3:0,rs:{}});
+const DEF=()=>({nick:'',av:'cat',owned:['cat'],pts:0,earned:0,sound:true,best:{},plays:{},total:0,days:[],recs:0,buys:0,st:{},ach:{},key:'',reg:false,sent:{},avs:'',dp:{d:'',g:{}},pq:[],rc:'',rcSeen:false,bkAt:0,bkDirty:false,dc:{d:'',n:0},wchk:'',sseen:'',vib:true,nver:'',tl:{},tnew:[],title:'',tts:'',dcn:0,shr:0,wk1:0,wk3:0,rs:{},tk:{g:0,s:0},pt:{gl:0,gm:0,sl:0},cp:{},gn:0,gh:[],conv:0,ld:'',dcd:[],dxs:''});
 let store=DEF();
 try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&typeof o==='object')store=Object.assign(DEF(),o)}}catch(e){}
 if(!Array.isArray(store.owned)||!store.owned.includes('cat'))store.owned=['cat'].concat(Array.isArray(store.owned)?store.owned:[]);
@@ -451,10 +627,18 @@ const SFX={
   warn:n=>{const f=620+(5-(n||5))*110;tone(f,.09,'square',.05);tone(f*1.5,.1,'triangle',.045,0,.1);if(n===1)tone(1500,.2,'square',.04,0,.2)},
   coin:()=>{tone(988,.06,'square',.04);tone(1319,.14,'square',.04,0,.06)},
   thud:()=>tone(120,.12,'triangle',.08,-50),
-  swap:()=>{tone(220,.28,'sawtooth',.035,700);[523,659,880].forEach((f,i)=>tone(f,.16,'triangle',.06,0,.22+i*.09));tone(1318,.28,'square',.035,0,.5)}
+  swap:()=>{tone(220,.28,'sawtooth',.035,700);[523,659,880].forEach((f,i)=>tone(f,.16,'triangle',.06,0,.22+i*.09));tone(1318,.28,'square',.035,0,.5)},
+  /* 뽑기 연출: 흔들림 → 캡슐 떨어짐 → 열림 → 등급별 팡파르 */
+  rattle:()=>[0,.09,.2,.31].forEach((d,i)=>tone(170+i*45,.06,'square',.04,70,d)),
+  drop:()=>{tone(540,.12,'triangle',.06,-300);tone(190,.1,'triangle',.08,-60,.14)},
+  crack:()=>{tone(1400,.05,'square',.05);tone(900,.1,'sawtooth',.04,-500,.04)},
+  rare:()=>[784,988,1319].forEach((f,i)=>tone(f,.14,'triangle',.06,0,i*.08)),
+  epic:()=>[523,659,784,1046,1319].forEach((f,i)=>tone(f,.15,'triangle',.065,0,i*.075)),
+  legend:()=>{[523,659,784,1046,1319,1568].forEach((f,i)=>tone(f,.2,'triangle',.07,0,i*.08));tone(262,.6,'sawtooth',.03);tone(1568,.5,'square',.03,0,.5)},
+  myth:()=>{[392,523,659,784,1046,1319,1568,2093].forEach((f,i)=>tone(f,.22,'triangle',.07,0,i*.09));[262,330,392].forEach(f=>tone(f,.9,'sawtooth',.025,0,.7));tone(2093,.6,'square',.035,0,.8)}
 };
 /* 진동: 효과음과 같은 순간에 짧게 울려요 (프로필 > 설정에서 끌 수 있어요) */
-const VIB={warn:18,pop:8,good:12,coin:10,thud:22,bad:30,win:[18,40,18,40,70],lose:[60,50,100],swap:[16,30,16,30,50]};
+const VIB={warn:18,pop:8,good:12,coin:10,thud:22,bad:30,win:[18,40,18,40,70],lose:[60,50,100],swap:[16,30,16,30,50],rattle:[10,20,10,20,10,20,10],drop:25,crack:30,rare:[14,30,14],epic:[16,30,16,30,30],legend:[20,40,20,40,20,40,90],myth:[30,40,30,40,30,40,30,40,160]};
 let lastVib=0;
 const vib=n=>{try{const v=VIB[n];if(!v||!store.vib||!navigator.vibrate||document.hidden||(navigator.userActivation&&!navigator.userActivation.hasBeenActive))return;const t=performance.now();if(t-lastVib<30)return;lastVib=t;navigator.vibrate(v)}catch(e){}};
 const sfx=(n,a)=>{try{SFX[n]&&SFX[n](a)}catch(e){}vib(n)};
@@ -671,6 +855,16 @@ P.ACC={
    f:`<g stroke="none" fill="#fffaf2">${W.slice(1,7).map(([x,y,r])=>`<circle cx="${x}" cy="${y+3}" r="${r-3.5}"/>`).join('')}</g><path d="M34 ${T+7} L58 ${T-26} L68 ${T+7}Z" fill="#ffd23f" stroke-width="3.6"/><path d="M40 ${T+1} L63 ${T-8} M45 ${T-9} L61 ${T-19}" stroke="#ff4d6d" stroke-width="3.2" fill="none"/><circle cx="58" cy="${T-29}" r="5.4" fill="#ff4d6d" stroke-width="2.6"/>`,
    t:`<ellipse cx="9" cy="48" rx="9" ry="5.2" fill="#ffcfae" transform="rotate(26 9 48)"/><ellipse cx="91" cy="48" rx="9" ry="5.2" fill="#ffcfae" transform="rotate(-26 91 48)"/>`}}
 };
+/* ---- 연말연시 한정 2차: 진저브레드·트리·눈꽃 토끼·선물상자 유령·오로라 펭귄 ---- */
+Object.assign(P.ACC,{
+ ginger:({top:T})=>({f:`<path d="M50 ${T+1} Q35 ${T-13} 28 ${T+1} Q35 ${T+13} 50 ${T+1}Z M50 ${T+1} Q65 ${T-13} 72 ${T+1} Q65 ${T+13} 50 ${T+1}Z" fill="#2fbf71" stroke-width="3.4"/><path d="M47 ${T+9} L42 ${T+19} M53 ${T+9} L58 ${T+19}" stroke="#2fbf71" stroke-width="3.4" fill="none"/><circle cx="50" cy="${T+1}" r="5.2" fill="#e63950" stroke-width="3"/>`}),
+ tree:()=>({f:`<path d="M24 50 Q50 60 78 46" fill="none" stroke="#ffd23f" stroke-width="5"/><path d="M13 88 Q50 100 89 84" fill="none" stroke="#ffd23f" stroke-width="5"/>${circles([[28,86,4.6],[72,86,4.6]],'#e63950',1)}${circles([[50,93,4]],'#5bbcf5',1)}${circles([[45,38,3.4]],'#ff8a9b',1)}<circle cx="26.6" cy="84.6" r="1.4" fill="#fff" stroke="none"/><circle cx="70.6" cy="84.6" r="1.4" fill="#fff" stroke="none"/>`,
+   t:`<path d="${sp(50,-2,12)}" fill="#ffd23f" stroke-width="3.4"/><path class="twk" d="M50 -9 L50 5 M43 -2 L57 -2" stroke="#fff6a8" stroke-width="1.6" fill="none"/>`}),
+ snowbunny:({top:T})=>({f:`<g stroke="#79bde6" stroke-width="2.6" fill="none"><path d="M50 ${T+3} L50 ${T+19} M43 ${T+6} L57 ${T+16} M57 ${T+6} L43 ${T+16}"/><path d="M47 ${T+4} L50 ${T+7} L53 ${T+4} M47 ${T+18} L50 ${T+15} L53 ${T+18}" stroke-width="2"/></g><circle cx="50" cy="${T+11}" r="2.2" fill="#fff" stroke="none"/>`,
+   t:`<path d="M12 82 Q50 100 88 82 L90 94 Q50 111 10 94Z" fill="#e63950" stroke-width="3.8"/><path d="M26 91 L24 101 M44 96 L43 106 M62 96 L62 106 M78 91 L80 101" stroke="#fff" stroke-width="2.8" fill="none" opacity=".9"/><path d="M72 95 L78 114 L90 110 L84 92Z" fill="#e63950" stroke-width="3.8"/><path d="M79 106 L87 103" stroke="#fff" stroke-width="2.6" fill="none"/>`}),
+ giftghost:({top:T})=>({f:`<path d="M50 ${T+2} Q30 ${T-22} 22 ${T-6} Q26 ${T+8} 50 ${T+2}Z M50 ${T+2} Q70 ${T-22} 78 ${T-6} Q74 ${T+8} 50 ${T+2}Z" fill="#e63950" stroke-width="3.6"/><path d="M48 ${T+4} L40 ${T+17} M52 ${T+4} L60 ${T+17}" stroke="#e63950" stroke-width="3.4" fill="none"/><circle cx="50" cy="${T+2}" r="5.4" fill="#ff8a9b" stroke-width="3"/>`}),
+ aurora:()=>({b:`<path d="M-8 22 Q20 -8 50 8 Q80 24 108 -6 L108 12 Q80 42 50 26 Q22 12 -8 46Z" fill="#7ef0c8" opacity=".6" stroke="none"/><path d="M-8 44 Q22 16 52 30 Q82 44 108 14 L108 30 Q80 60 52 46 Q22 32 -8 66Z" fill="#b48bff" opacity=".5" stroke="none"/>`})
+});
 P.BASES.penguin.sclera=1;
 const SPK=[[6,16,6],[98,22,5],[2,74,4],[102,64,6]];
 const L=[
@@ -707,12 +901,22 @@ const L=[
  {id:'reindeer',name:'루돌프 곰',tier:5,season:'xmas',base:'bear',c:'#c98b5a',acc:['reindeer'],sparkle:SPK.slice(1,3)},
  {id:'snowman',name:'눈사람',tier:5,season:'xmas',base:'round',c:'#ffffff',grad:[[0,'#ffffff'],[.5,'#f2fbff'],[1,'#bfe6f7']],hand:'#8a5a30',acc:['snowman'],my:72,mw:6,
    inner:'<path d="M0 74 Q50 92 100 74 L100 88 Q50 106 0 88Z" fill="#e63950" stroke="none"/><path d="M0 81 Q50 99 100 81" fill="none" stroke="#fff" stroke-width="2.6" stroke-dasharray="7 6"/>',sparkle:SPK.slice(0,2)},
- {id:'sheep',name:'새해 양',tier:5,season:'ny',base:'round',c:'#fffaf2',acc:['sheep'],inner:'<ellipse cx="50" cy="60" rx="32" ry="27" fill="#ffe1c9" stroke="none"/>',sparkle:SPK.slice(0,2)}
+ {id:'sheep',name:'새해 양',tier:5,season:'ny',base:'round',c:'#fffaf2',acc:['sheep'],inner:'<ellipse cx="50" cy="60" rx="32" ry="27" fill="#ffe1c9" stroke="none"/>',sparkle:SPK.slice(0,2)},
+ /* ---- 연말연시 한정 2차 (뽑기 전용) ---- */
+ {id:'ginger',name:'진저브레드 쿠키',tier:5,season:'xmas',base:'round',c:'#c98847',grad:[[0,'#e9b274'],[.5,'#c98847'],[1,'#a86a30']],acc:['ginger'],
+   inner:'<path d="M2 40 q6 -7 12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0" fill="none" stroke="#fff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 94 q6 -7 12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0" fill="none" stroke="#fff" stroke-width="4.4" stroke-linecap="round"/><circle cx="50" cy="77" r="4.2" fill="#e63950" stroke="none"/><circle cx="50" cy="86" r="4.2" fill="#2fbf71" stroke="none"/>'+circles([[24,62,2.4],[76,62,2.4]],'#fff'),sparkle:SPK.slice(0,2)},
+ {id:'tree',name:'트리 슬라임',tier:5,season:'xmas',base:'slime',c:'#3fbf6a',glin:1,grad:[[0,'#7fe39a'],[.5,'#3fbf6a'],[1,'#1f8f4a']],acc:['tree'],aura:'#ffe27a',sparkle:SPK},
+ {id:'snowbunny',name:'눈꽃 토끼',tier:5,season:'xmas',base:'bunny',c:'#eaf6ff',grad:[[0,'#ffffff'],[.5,'#e3f2ff'],[1,'#b9dcf5']],acc:['snowbunny'],sparkle:SPK.slice(0,3)},
+ {id:'giftghost',name:'선물상자 유령',tier:5,season:'xmas',base:'ghost',c:'#e8fff0',grad:[[0,'#ffffff'],[.5,'#dcf7e6'],[1,'#a9e7c3']],acc:['giftghost'],
+   inner:'<rect x="0" y="66" width="100" height="13" fill="#e63950" stroke="none"/><rect x="0" y="69" width="100" height="3" fill="#ff8a9b" stroke="none"/>',sparkle:SPK.slice(0,2)},
+ {id:'aurora',name:'오로라 펭귄',tier:5,season:'xmas',base:'penguin',c:'#5aa8ff',glin:1,grad:[[0,'#7ef0c8'],[.45,'#5aa8ff'],[1,'#7a4fd8']],acc:['aurora'],aura:'#7ef0c8',sparkle:SPK}
 ];
+/* 뽑기에서의 등급(gr): 1 희귀 · 2 영웅 · 3 전설. 한정 뽑기는 이 등급 비율로 나와요 */
+Object.entries({santa:3,tree:3,aurora:3,reindeer:2,snowbunny:2,giftghost:2,snowman:1,sheep:1,ginger:1}).forEach(([id,g])=>{const a=L.find(x=>x.id===id);if(a)a.gr=g});
 L.forEach(a=>{a.price=a.id==='cat'?0:P.TIERS[a.tier].price});
 P.defAvatars(L);
 /* 기간 한정 아바타: 한국 시간 기준 from~to(마지막 날 포함)에만 살 수 있어요. 끝난 뒤에도 산 사람은 계속 가져요. 날짜만 고치면 기간이 바뀌어요 */
-P.SEASONS={xmas:{name:'크리스마스',from:'2026-12-21',to:'2027-01-03'},ny:{name:'새해',from:'2026-12-28',to:'2027-01-10'}};
+P.SEASONS={xmas:{name:'연말연시',from:'2026-12-23',to:'2027-01-31'},ny:{name:'연말연시',from:'2026-12-23',to:'2027-01-31'}};
 const dn=s=>Date.parse(s+'T00:00:00Z')/864e5;
 P.seasonState=a=>{
   if(!a||!a.season)return{st:'perm'};
@@ -982,7 +1186,7 @@ const DEFS=[
  A('top1x5','기록','다섯 개의 왕관','5개 게임에서 1위 하기','n',()=>[C.r1,5]),
  A('top3all','기록','올 시상대','모든 게임에서 3위 안에 들기','v',()=>[C.r3,C.G.length]),
  A('overall1','기록','종합 챔피언','종합 순위 1위 하기','h',()=>[C.ov===1&&store.total>0?1:0,1]),
- A('firstbuy','수집과 포인트','첫 쇼핑','상점에서 아바타 구매하기','e',()=>[Math.min(store.buys,1),1]),
+ A('firstbuy','수집과 포인트','첫 뽑기','뽑기로 아바타 뽑아 보기','e',()=>[Math.min(Math.max(store.buys||0,store.gn||0),1),1]),
  A('av5','수집과 포인트','새 친구 다섯','아바타 5종 모으기','e',()=>[store.owned.length,5]),
  A('av10','수집과 포인트','아바타 부자','아바타 10종 모으기','n',()=>[store.owned.length,10]),
  A('avall','수집과 포인트','완전 수집','모든 아바타 모으기 (기간 한정 제외)','v',()=>{const perm=P.AVATARS.filter(a=>!a.season);return[perm.filter(a=>store.owned.includes(a.id)).length,perm.length]}),
@@ -1041,7 +1245,7 @@ function curStreak(){const s=new Set(store.days);let n=0,d=dnum(today());while(s
 function streakNow(){const td=dnum(today()),s=new Set(store.days);let d=s.has(dstr(td))?td:td-1,n=0;while(s.has(dstr(d))){n++;d--}return n}
 function finish(g,score,dur){
   const id=g.id,prev=store.best[id]||0,played=store.plays[id]||0,td=today();
-  const b={base:0,ach:0,rec:0,day:0,first:0,half:0,streak:0,ch:0};
+  const b={base:0,ach:0,rec:0,day:0,first:0,half:0,streak:0,ch:0,tk:0};
   const firstToday=!store.days.includes(td);
   const broke=score>0&&prev>0&&score>prev;
   if(score>0){
@@ -1058,11 +1262,13 @@ function finish(g,score,dur){
     const hr=new Date().getHours();if(hr<5)report('night',1,'flag');else if(hr<7)report('early',1,'flag');
     if(Math.round(score)===777)report('lucky777',1,'flag');
     if(firstToday){store.days.push(td);b.streak=curStreak();b.day=ECO.dayBonus[Math.min(b.streak,ECO.dayBonus.length)-1]}
+    /* 한정 뽑기 기간에는 하루 첫 판마다 한정 뽑기권 1장 */
+    if(P.gachaDaily&&P.gachaDaily())b.tk=1;
     /* 오늘의 도전: 오늘의 게임을 한 판 하면 보너스, 기준 점수를 넘으면 한 번 더 */
     const cd=P.kstDay();if(!store.dc||store.dc.d!==cd)store.dc={d:cd,n:0};
     if(id===P.challengeId(cd)){
       if(store.dc.n<1){b.ch+=ECO.chPlay;store.dc.n=1}
-      if(store.dc.n<2&&score>=g.par){b.ch+=ECO.chPar;store.dc.n=2;store.dcn=(store.dcn||0)+1}
+      if(store.dc.n<2&&score>=g.par){b.ch+=ECO.chPar;store.dc.n=2;store.dcn=(store.dcn||0)+1;if(!Array.isArray(store.dcd))store.dcd=[];store.dcd.push(cd);if(store.dcd.length>80)store.dcd.shift()}
     }
     if(score>prev)store.best[id]=score;
     if(broke)store.recs=(store.recs||0)+1;
@@ -1089,14 +1295,9 @@ function report(key,val,mode='max'){
 /* ---------- 아바타 구매 · 장착 ---------- */
 const price=id=>{const a=P.AV_MAP[id];return a?a.price:0};
 const owns=id=>store.owned.includes(id);
-function buy(id){
-  const a=P.AV_MAP[id];if(!a||owns(id)||store.pts<a.price)return false;
-  if(a.season&&P.seasonState(a).st!=='on')return false;
-  store.pts-=a.price;store.owned.push(id);store.buys=(store.buys||0)+1;save();checkAch();return true;
-}
 function equip(id){if(!owns(id))return false;store.av=id;save();return true}
 
-Object.assign(P,{ECO,streakNow,today,addPts,ACH:DEFS,ACH_TIER:TIER,ACH_CATS:CATS,achProgress:progress,achCtx:ctx,checkAch,achHasNew:hasNew,achHasClaim:hasClaim,achClaimable:claimable,achSeen:markSeen,claim,claimAll,finish,report,buy,equip,owns,price});
+Object.assign(P,{ECO,streakNow,today,addPts,ACH:DEFS,ACH_TIER:TIER,ACH_CATS:CATS,achProgress:progress,achCtx:ctx,checkAch,achHasNew:hasNew,achHasClaim:hasClaim,achClaimable:claimable,achSeen:markSeen,claim,claimAll,finish,report,equip,owns,price});
 })();
 (()=>{
 'use strict';
@@ -2641,6 +2842,7 @@ const st=k=>store.st[k]||0;
 const dayN=()=>new Set(store.days||[]).size;
 const ownAny=a=>a.some(id=>store.owned.includes(id));
 const ownTier=t=>store.owned.some(id=>(P.AV_MAP[id]||{}).tier===t)?1:0;
+const dexN=t=>{const l=P.AVATARS.filter(a=>a.tier===t&&!a.season);return[l.filter(a=>store.owned.includes(a.id)).length,l.length]};
 const parOK=g=>(store.best[g.id]||0)>=g.par?1:0;
 
 /* 판정에 필요한 값을 한 번에 계산 */
@@ -2683,6 +2885,7 @@ function build(){
   L.push(T('par20',2,'기준점 마스터','20개 게임에서 기준 점수 넘기',()=>cnt(X.parN,20)));
   L.push(T('wk3',2,'주간 시상대','주간 종합 순위 3위 안에 들기 (지난주 보상 때 확인돼요)',()=>cnt(store.wk3||0,1)));
   L.push(T('dc30',2,'도전 한 달','오늘의 도전을 30번 완료하기',()=>cnt(store.dcn||0,30)));
+  [[0,1,'dex0','새 친구 박사','일반 등급 아바타 7종 모두 모으기'],[1,2,'dex1','희귀 도감 완성','희귀 등급 아바타 5종 모두 모으기'],[2,3,'dex2','영웅 도감 완성','영웅 등급 아바타 5종 모두 모으기'],[3,4,'dex3','전설 도감 완성','전설 등급 아바타 5종 모두 모으기'],[4,4,'dex4','신화 도감 완성','신화 등급 아바타 5종 모두 모으기']].forEach(([t,g,id,n,d])=>L.push(T(id,g,n,d,()=>{const c=dexN(t);return cnt(c[0],c[1])})));
   L.push(T('av20',2,'아바타 부호','아바타 20종 모으기',()=>cnt(store.owned.length,20)));
   [['reflex','순발력 장인'],['brain','두뇌 박사'],['action','액션 영웅'],['timing','타이밍 달인']].forEach(([k,n])=>{
     const nm={reflex:'순발력',brain:'두뇌',action:'액션',timing:'타이밍'}[k];
@@ -2708,6 +2911,7 @@ function build(){
   L.push(T('comeback',4,'돌아온 용사','2주 넘게 쉬었다가 다시 돌아오기',()=>cnt(st('comeback')?1:0,1),{hid:true}));
   /* 8) 한정 (기간이 지나면 새로 얻을 수 없어요) */
   L.push(T('xmas26',5,'메리 뿅뿅마스','2026 연말 한정 아바타(산타 고양이·루돌프 곰·눈사람) 얻기',()=>cnt(ownAny(['santa','reindeer','snowman'])?1:0,1)));
+  L.push(T('dexltd',5,'연말연시 도감 완성','연말연시 한정 아바타 9종 모두 모으기',()=>{const l=P.AVATARS.filter(a=>a.season);return cnt(l.filter(a=>store.owned.includes(a.id)).length,l.length)}));
   L.push(T('ny27',5,'복 많이 받아요','2027 새해 한정 아바타(새해 양) 얻기',()=>cnt(ownAny(['sheep'])?1:0,1)));
   L.push(T('founder',5,'창립 멤버','2027년 1월 31일까지 플레이를 시작하기',()=>{const d=(store.days||[]).slice().sort()[0];return cnt(d&&d<='2027-01-31'?1:0,1)}));
   /* 9) 게임별 달인: 기준 점수의 1.5배 */
@@ -2762,6 +2966,146 @@ function announce(){
 
 Object.assign(P,{TGR:GR,titleList:list,titleById:byId,checkTitles:check,titleHas:has,curTitle:cur,setTitle,badge,titleProg:progress,titleHasNew:hasNew,titleSeen:markSeen,takeNewTitles:takeNew,announceTitles:announce});
 })();
+/* 뽑기(가챠): 확률 · 천장 · 10연 · 뽑기권 · 기록 · 도감 계산
+   - 일반 뽑기: 상시 27종 (일반 7 · 희귀 5 · 영웅 5 · 전설 5 · 신화 5)
+   - 한정 뽑기: 기간 한정 9종 (한정 희귀 3 · 영웅 3 · 전설 3), 기간 안에서만 뽑을 수 있어요
+   - 확률·가격·천장을 바꾸려면 아래 CFG 만 고치면 돼요
+   - 뽑은 결과는 화면 연출 전에 바로 저장돼요 (연출 도중에 닫아도 결과는 그대로) */
+(()=>{
+'use strict';
+const P=window.PP,{store,save}=P;
+
+const CFG={
+  g:{name:'일반 뽑기',cost:100,ten:900,odds:[48,30,14,6,2],pityL:25,pityM:80,grades:['일반','희귀','영웅','전설','신화']},
+  s:{name:'한정 뽑기',cost:150,ten:1350,odds:[55,33,12],pityL:30,grades:['희귀','영웅','전설']}
+};
+/* 전환 보상: 기존에 아바타를 사 둔 사람에게 보유 아바타 1개당 일반 뽑기권 1장 (최대 10장) */
+const CONV_MAX=10;
+/* 한정 뽑기권(매일 첫 판), 한정 뽑기 기간은 av2.js 의 P.SEASONS 표 */
+
+const rnd=()=>Math.random();
+const weighted=w=>{const t=w.reduce((a,b)=>a+b,0);let r=rnd()*t;for(let i=0;i<w.length;i++){r-=w[i];if(r<0)return i}return w.length-1};
+
+/* 등급(전체 기준 0~4)별 뽑기 후보 */
+const pool=(kind,gi)=>kind==='g'?P.AVATARS.filter(a=>!a.season&&a.tier===gi):P.AVATARS.filter(a=>a.season&&a.gr===gi+1);
+/* 뽑기 등급 번호(0..) → 전체 등급 번호(0~4): 일반 뽑기는 그대로, 한정 뽑기는 희귀(1)~전설(3) */
+const rarityOf=(kind,gi)=>kind==='g'?gi:gi+1;
+
+const fix=()=>{
+  if(!store.tk||typeof store.tk!=='object')store.tk={g:0,s:0};
+  store.tk.g=Math.max(0,store.tk.g|0);store.tk.s=Math.max(0,store.tk.s|0);
+  if(!limOn())store.tk.s=0;
+  if(!store.pt||typeof store.pt!=='object')store.pt={gl:0,gm:0,sl:0};
+  ['gl','gm','sl'].forEach(k=>{store.pt[k]=Math.max(0,store.pt[k]|0)});
+  if(!store.cp||typeof store.cp!=='object')store.cp={};
+  if(!Array.isArray(store.gh))store.gh=[];
+};
+
+/* 한정 뽑기가 열려 있는지 / 남은 날 */
+const lim=()=>{const a=P.AVATARS.find(x=>x.season);return a?P.seasonState(a):{st:'ended'}};
+const limOn=()=>lim().st==='on';
+const limLeft=()=>{const s=lim();return s.st==='on'?s.left:0};
+
+/* 지금 이 종류의 뽑기를 할 수 있는지 */
+const open=kind=>kind==='g'||limOn();
+const tickets=kind=>{fix();return store.tk[kind]};
+const pity=kind=>{fix();return kind==='g'?{l:CFG.g.pityL-store.pt.gl,m:CFG.g.pityM-store.pt.gm}:{l:CFG.s.pityL-store.pt.sl}};
+
+/* n(1 또는 10)번 뽑는 데 드는 것: 뽑기권이 충분하면 뽑기권, 아니면 포인트 */
+function cost(kind,n){
+  fix();const c=CFG[kind];
+  if(n===1)return store.tk[kind]>=1?{t:1,p:0}:{t:0,p:c.cost};
+  return store.tk[kind]>=10?{t:10,p:0}:{t:0,p:c.ten};
+}
+function can(kind,n){
+  if(!open(kind))return false;
+  const c=cost(kind,n);
+  return c.t>0||store.pts>=c.p;
+}
+
+/* 한 번 뽑기: 천장과 확률로 등급을 정하고, 그 등급에서 고르게 한 종류를 뽑아요 */
+function rollGrade(kind,minG){
+  const c=CFG[kind],pt=store.pt,lk=kind==='g'?'gl':'sl';
+  pt[lk]++;if(kind==='g')pt.gm++;
+  let g;
+  if(kind==='g'&&pt.gm>=c.pityM)g=4;
+  else if(pt[lk]>=c.pityL)g=kind==='g'?(rnd()<.75?3:4):2;
+  else g=weighted(c.odds);
+  if(minG!=null&&g<minG)g=minG+weighted(c.odds.slice(minG));
+  if(kind==='g'){if(g>=3)pt.gl=0;if(g>=4)pt.gm=0}
+  else if(g>=2)pt.sl=0;
+  return g;
+}
+function pullOne(kind,minG){
+  const gi=rollGrade(kind,minG),list=pool(kind,gi),a=list[Math.floor(rnd()*list.length)];
+  const isNew=!store.owned.includes(a.id);
+  if(isNew)store.owned.push(a.id);else store.cp[a.id]=Math.min(999,(store.cp[a.id]||0)+1);
+  return{id:a.id,gi,r:rarityOf(kind,gi),isNew,copies:store.cp[a.id]||0};
+}
+
+/* 뽑기 실행. 성공하면 {ok:1,res:[...],paid:{t,p},kind}, 실패하면 {err} */
+function pull(kind,n){
+  fix();
+  if(!CFG[kind]||(n!==1&&n!==10))return{err:'arg'};
+  if(!open(kind))return{err:'closed'};
+  const c=cost(kind,n);
+  if(c.t>0)store.tk[kind]-=c.t;
+  else if(store.pts>=c.p)store.pts-=c.p;
+  else return{err:'pts'};
+  const res=[];
+  for(let i=0;i<n;i++){
+    /* 10연의 마지막 한 번은 영웅 이상(한정은 한정 영웅 이상)이 하나도 없었으면 보장 */
+    const guard=n===10&&i===9&&!res.some(x=>x.gi>=(kind==='g'?2:1))?(kind==='g'?2:1):null;
+    res.push(pullOne(kind,guard));
+  }
+  store.gn=(store.gn||0)+n;store.buys=(store.buys||0)+n;
+  const now=Date.now();
+  res.forEach(x=>store.gh.unshift({t:now,k:kind,id:x.id,r:x.r}));
+  if(store.gh.length>40)store.gh.length=40;
+  save();
+  if(P.checkAch)P.checkAch();
+  if(P.checkTitles)P.checkTitles();
+  if(P.refreshDot)P.refreshDot();
+  return{ok:1,kind,n,res,paid:c};
+}
+
+/* 한정 뽑기권: 한정 뽑기 기간에 하루 첫 판을 하면 1장 (eco.js finish 에서 부름) */
+function daily(){
+  fix();
+  if(!limOn())return false;
+  const d=P.kstDay();
+  if(store.ld===d)return false;
+  store.ld=d;store.tk.s++;
+  return true;
+}
+
+/* 전환 보상: 이 업데이트 전에 아바타를 사 둔 사람에게 한 번만 (복구한 계정은 백업의 conv 값을 따라요) */
+function convert(){
+  fix();
+  if(store.conv)return 0;
+  store.conv=1;
+  const n=Math.min(CONV_MAX,Math.max(0,store.owned.filter(id=>id!=='cat').length));
+  if(n>0&&store.nick){store.tk.g+=n;store.convN=n}
+  save();
+  return n;
+}
+
+/* 확률표 (화면의 '확률 보기') */
+function oddsTable(kind){
+  const c=CFG[kind],tot=c.odds.reduce((a,b)=>a+b,0);
+  return c.odds.map((w,gi)=>{const n=pool(kind,gi).length;return{name:c.grades[gi],r:rarityOf(kind,gi),pct:w/tot*100,n,each:n?w/tot*100/n:0}});
+}
+
+/* 도감 */
+const dex=()=>{
+  const perm=P.AVATARS.filter(a=>!a.season),ltd=P.AVATARS.filter(a=>a.season),own=id=>store.owned.includes(id);
+  return{perm:[perm.filter(a=>own(a.id)).length,perm.length],ltd:[ltd.filter(a=>own(a.id)).length,ltd.length]};
+};
+
+P.gacha={CFG,pool,rarityOf,tickets,pity,cost,can,open,pull,daily,convert,oddsTable,dex,limOn,limLeft,fix};
+P.gachaDaily=daily;
+fix();
+})();
 /* 업데이트 공지: 허브에 들어오면 새 버전이 있을 때 한 번만 보여줘요.
    ★ 업데이트할 때마다 NOTES 맨 위에 새 항목을 추가해 주세요 (v 는 날짜, 이전 항목은 지우지 않고 그대로 둬요)
    - items: 주요 변경 (태그: 신규 / 이벤트 / 개선 / 수정)  - more: 그 밖의 변경 (짧게)  - cta: 바로가기 버튼 (선택) */
@@ -2769,6 +3113,19 @@ Object.assign(P,{TGR:GR,titleList:list,titleById:byId,checkTitles:check,titleHas
 'use strict';
 const P=window.PP,{store,save,$}=P;
 const NOTES=[
+ {v:'2026-12-24',date:'2026.12.24',title:'12월 24일 업데이트',cta:{label:'뽑기 하러 가기',go:'shop'},
+  items:[
+   {t:'신규',x:'상점이 뽑기로 바뀌었어요! 가챠 기계를 돌려 캡슐에서 아바타를 만나요. 10연 뽑기, 천장, 확률표가 있어요.'},
+   {t:'신규',x:'도감 오픈! 아직 못 만난 친구는 실루엣으로 보여요. 칭호 도감도 함께 생겼어요.'},
+   {t:'이벤트',x:'연말 한정 뽑기 (1/31까지)! 새 친구 5종을 포함해 한정 9종. 매일 첫 판을 하면 한정 뽑기권 1장!'},
+   {t:'개선',x:'예전에 모아 둔 아바타 덕분에 일반 뽑기권을 선물로 드려요 (최대 10장).'},
+   {t:'개선',x:'게임 선택 화면의 프로필 정리, 순위표 칭호 위치 수정'}
+  ],
+  more:[
+   '같은 친구가 또 나오면 여분으로 모아 둬요',
+   '일반 뽑기 1회 100P · 10연 900P',
+   '한정 뽑기가 끝나면 남은 한정 뽑기권은 사라져요'
+  ]},
  {v:'2026-12-23',date:'2026.12.23',title:'12월 23일 업데이트',
   items:[
    {t:'개선',x:'게임을 크게 손본 뒤에는 그 게임 순위가 새로 시작될 수 있어요. 새로 시작되면 앱에서 알려드려요.'},
@@ -2807,7 +3164,7 @@ function open(all,prev){
   m.innerHTML=`<div class="sheet nt"><h2>업데이트 안내</h2><div class="ntbody">${list.map(noteHTML).join('')}</div><div class="btns">${cta}<button class="btn mint" id="ntOk">확인했어요</button></div></div>`;
   app.appendChild(m);P.swallowClick(450);
   $('#ntOk').onclick=()=>{P.sfx('click');m.remove()};
-  const go=$('#ntGo');if(go)go.onclick=()=>{P.sfx('good');m.remove();P.profTab=withCta.cta.tab||'av';P.go('prof')};
+  const go=$('#ntGo');if(go)go.onclick=()=>{P.sfx('good');m.remove();if(withCta.cta.go){P.go(withCta.cta.go);return}P.profTab=withCta.cta.tab||'av';P.go('prof')};
 }
 /* 허브에서: 새 버전이 있으면 한 번 보여줘요 (다른 팝업이 떠 있으면 끝날 때까지 기다려요). 처음 시작한 사람에게는 보여주지 않아요. */
 P.showNotes=()=>{
@@ -3098,8 +3455,8 @@ function build(){
   </section>
   <section id="s-hub" class="screen" hidden>
     <header class="hubhead"><div class="wrap">
-      <button class="me" id="hMe" aria-label="내 프로필 열기"><span id="hAv"></span><span class="tx"><span class="nm" id="hNm"></span><span class="sb" id="hSb"></span></span><i class="dot" id="hDot" hidden></i></button>
-      <button class="btn sm pink" id="bRank">순위</button><button class="btn sm grape" id="bShop">상점<i class="dot" id="sDot" hidden></i></button>
+      <button class="me" id="hMe" aria-label="내 프로필 열기"><span id="hAv"></span><span class="tx"><span class="ttl" id="hTt"></span><span class="nm" id="hNm"></span></span><i class="dot" id="hDot" hidden></i></button>
+      <button class="btn sm pink" id="bRank">순위</button><button class="btn sm grape" id="bShop">뽑기<i class="dot" id="sDot" hidden></i></button>
       <button class="ibtn" id="bSnd" aria-label="소리 켜고 끄기"></button>
     </div></header>
     <div class="subtabs"><div class="wrap"><div class="tabs" id="hTabs" role="tablist" aria-label="게임 종류"></div></div></div>
@@ -3122,8 +3479,8 @@ function build(){
       <div id="pBody"></div></div></div>
   </section>
   <section id="s-shop" class="screen" hidden>
-    <header class="scr-head"><div class="wrap"><button class="btn sm white" id="shBack" aria-label="뒤로">←</button><h2>상점</h2><span class="pts" id="shPts"></span></div></header>
-    <div class="scroll"><div class="wrap"><p class="note" style="margin:4px 0 12px">포인트로 새 아바타를 살 수 있어요!</p><div id="shBody"></div></div></div>
+    <header class="scr-head"><div class="wrap"><button class="btn sm white" id="shBack" aria-label="뒤로">←</button><h2>뽑기</h2><span class="pts" id="shPts"></span></div></header>
+    <div class="scroll"><div class="wrap"><div class="tabs shtabs" id="shTabs" role="tablist"></div><div id="shBody"></div></div></div>
   </section>`;
 }
 build();
@@ -3151,17 +3508,15 @@ $('#s-main').addEventListener('pointerdown',enter);
 window.addEventListener('keydown',e=>{if(curScreen==='main'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();enter()}});
 
 /* 허브 */
-function myOverall(){const o=P.overall(P.GAMES);return{rank:o.findIndex(r=>r.me)+1,pts:o.find(r=>r.me).s}}
 function sndIcon(){$('#bSnd').innerHTML=store.sound?ICON_ON:ICON_OFF}
 function refreshDot(){const d=$('#hDot');if(d)d.hidden=!(P.achHasNew()||(P.titleHasNew&&P.titleHasNew()));const td=$('#tDot');if(td)td.hidden=!(P.titleHasNew&&P.titleHasNew());const q=$('#pDot');if(q)q.hidden=!P.achHasClaim();const sd=$('#sDot');if(sd)sd.hidden=!(P.shopNew&&P.shopNew())}
 P.refreshDot=refreshDot;
 let hubTab='all';
 function renderHub(){
   P.checkAch();
-  const o=myOverall();
   $('#hAv').innerHTML=frame(store.av,38,'happy',true);
-  $('#hNm').innerHTML=P.badge(P.curTitle())+P.esc(store.nick);
-  $('#hSb').innerHTML=`종합 ${store.total>0?o.rank+'위':'-위'} · ${fmt(store.pts)}P`;
+  $('#hTt').innerHTML=P.badge(P.curTitle());
+  $('#hNm').textContent=store.nick;
   sndIcon();refreshDot();
   $('#hTabs').innerHTML=P.CATS.map(([k,n])=>`<button class="chip" role="tab" aria-pressed="${hubTab===k}" data-k="${k}">${n}</button>`).join('');
   const cg=hubTab==='all'?P.GAMES.find(x=>x.id===P.challengeId()):null;
@@ -3267,10 +3622,11 @@ P.setResultHandler((g,score,playSec)=>{
   const half=b.half?`<p class="hint" style="margin:.2rem 0 0">이 게임을 오늘 많이 해서 기본 보상이 절반이에요</p>`:'';
   const nt=P.takeNewTitles?P.takeNewTitles():[];
   const ttl=nt.length?`<div class="achn">새 칭호 획득! ${nt.map(t=>P.badge(t.id)).join(' ')}<br><small>프로필의 ‘칭호’ 탭에서 바꿔 끼울 수 있어요</small></div>`:'';
+  const tkn=b.tk&&P.gacha&&P.gacha.limOn()?`<div class="achn">한정 뽑기권 +1장!<br><small>뽑기 화면의 ‘한정 뽑기’에서 써요 · ${P.gacha.limLeft()}일 남음</small></div>`:'';
   const ach=R.newly.length?`<div class="achn">업적 달성! ${R.newly.map(a=>a.hid?'숨은 업적 «'+a.name+'»':'«'+a.name+'»').join(', ')}<br><small>프로필에서 보상을 받을 수 있어요</small></div>`:'';
   const badge=R.isNew?`<div class="nrb"><i class="rays"></i><span class="nrt">신기록!</span><svg class="tw t1" viewBox="-10 -10 20 20"><path d="M0-9Q0 0 9 0Q0 0 0 9Q0 0-9 0Q0 0 0-9Z" fill="#fff" stroke="#2a1f3d" stroke-width="1.2"/></svg><svg class="tw t2" viewBox="-10 -10 20 20"><path d="M0-9Q0 0 9 0Q0 0 0 9Q0 0-9 0Q0 0 0-9Z" fill="#ffd23f" stroke="#2a1f3d" stroke-width="1.2"/></svg><svg class="tw t3" viewBox="-10 -10 20 20"><path d="M0-9Q0 0 9 0Q0 0 0 9Q0 0-9 0Q0 0 0-9Z" fill="#fff" stroke="#2a1f3d" stroke-width="1.2"/></svg></div>`:'';
   const r=$('#s-result');
-  r.innerHTML=`<div class="sheet res">${badge}${frame(store.av,76,mood,true,'bigav')}<h2>${g.name}</h2><div class="score-big" id="rsc">0</div><p>이 점수는 라이벌 중에서 <b>${rk}위</b></p><p style="font-size:1rem">${msg}</p>${nx}${brk}${half}${ach}${ttl}<div class="btns"><button class="btn mint big" id="rAgain">다시 하기</button></div><div class="btns" style="gap:.5rem;flex-wrap:nowrap"><button class="btn sm white" id="rHub">게임 목록</button><button class="btn sm pink" id="rRank">순위 보기</button><button class="btn sm grape" id="rShare">공유</button></div></div>`;
+  r.innerHTML=`<div class="sheet res">${badge}${frame(store.av,76,mood,true,'bigav')}<h2>${g.name}</h2><div class="score-big" id="rsc">0</div><p>이 점수는 라이벌 중에서 <b>${rk}위</b></p><p style="font-size:1rem">${msg}</p>${nx}${brk}${half}${ach}${ttl}${tkn}<div class="btns"><button class="btn mint big" id="rAgain">다시 하기</button></div><div class="btns" style="gap:.5rem;flex-wrap:nowrap"><button class="btn sm white" id="rHub">게임 목록</button><button class="btn sm pink" id="rRank">순위 보기</button><button class="btn sm grape" id="rShare">공유</button></div></div>`;
   let t0=performance.now();const dur=Math.min(1200,300+score*2);
   const cnt=n=>{const k=Math.min(1,(n-t0)/dur);$('#rsc')&&($('#rsc').textContent=fmt(score*(1-Math.pow(1-k,3))));if(k<1&&curScreen==='result')requestAnimationFrame(cnt)};
   requestAnimationFrame(cnt);
@@ -3308,7 +3664,7 @@ P.setResultHandler((g,score,playSec)=>{
 let rankTab='all',rankPer='all';
 const PERS=[['all','누적'],['wk','주간'],['mo','월간'],['day','오늘의 도전']];
 const AIB=`<i style="font-style:normal;font-size:.6rem;background:#e7defc;border:2px solid ${INK};border-radius:6px;padding:0 .25rem;margin-left:.3rem;vertical-align:middle">AI</i>`;
-function rowHTML(r,i,unit){return `<div class="row${r.me?' me':''}"><span class="no">${i+1}</span>${avSVG(P.AV_MAP[r.k]?r.k:'cat','happy',40)}<span class="nm">${r.me?'★ ':''}${r.t&&!r.ai?P.badge(r.t):''}${P.esc(r.n)}${r.ai&&P.NET.on?AIB:''}</span><span class="vv">${fmt(r.s)}${unit}</span></div>`}
+function rowHTML(r,i,unit){return `<div class="row${r.me?' me':''}"><span class="no">${i+1}</span>${avSVG(P.AV_MAP[r.k]?r.k:'cat','happy',40)}<span class="nm">${r.t&&!r.ai?P.badge(r.t):''}<span class="nn">${P.esc(r.n)}</span>${r.ai&&P.NET.on?AIB:''}</span><span class="vv">${fmt(r.s)}${unit}</span></div>`}
 const leftTxt=ms=>{const m=Math.max(0,Math.floor(ms/60000)),d=Math.floor(m/1440),h=Math.floor(m%1440/60);return d>0?d+'일 '+h+'시간':h+'시간 '+(m%60)+'분'};
 function renderRank(tab){
   rankTab=tab;
@@ -3352,7 +3708,7 @@ $('#rList').addEventListener('click',e=>{if(e.target.closest('#rGo')){const g=P.
 $('#rTabs').addEventListener('click',e=>{const c=e.target.closest('.chip');if(c){sfx('click');renderRank(c.dataset.t)}});
 $('#rBack').onclick=()=>{sfx('click');go('hub')};
 })();
-/* 이름 정하기 · 프로필(아바타/업적) · 상점 화면 */
+/* 이름 정하기 · 프로필(아바타/칭호/업적) 화면 */
 (()=>{
 'use strict';
 const P=window.PP,{INK,$,$$,fmt,sfx,store,save}=P;
@@ -3416,7 +3772,7 @@ function renderCard(){
 function tabs(){$$('.ptab').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===P.profTab))}
 function renderAvatars(){
   const own=P.AVATARS.filter(a=>P.owns(a.id));
-  $('#pBody').innerHTML=`<p class="note" style="margin:0 0 12px">보유 ${own.length}/${P.AVATARS.filter(a=>!a.season||P.owns(a.id)).length} · 눌러서 바로 바꿀 수 있어요</p><div class="agrid">${own.map(a=>`<button class="atile${a.id===store.av?' on':''}" data-id="${a.id}" style="--tc:${P.TIERS[a.tier].col}">${a.id===store.av?'<span class="tag">장착중</span>':''}${frame(a.id,64,'happy',true)}<span class="an">${a.name}</span><span class="tchip" style="--tc:${P.TIERS[a.tier].col};font-size:.72rem">${P.TIERS[a.tier].name}</span></button>`).join('')}</div><div style="text-align:center;padding:4px 0 36px"><button class="btn mint" id="toShop">상점 구경하기</button></div>`;
+  $('#pBody').innerHTML=`<p class="note" style="margin:0 0 12px">보유 ${own.length}/${P.AVATARS.filter(a=>!a.season||P.owns(a.id)).length} · 눌러서 바로 바꿀 수 있어요</p><div class="agrid">${own.map(a=>`<button class="atile${a.id===store.av?' on':''}" data-id="${a.id}" style="--tc:${P.TIERS[a.tier].col}">${a.id===store.av?'<span class="tag">장착중</span>':''}${frame(a.id,64,'happy',true)}<span class="an">${a.name}</span><span class="tchip" style="--tc:${P.TIERS[a.tier].col};font-size:.72rem">${P.TIERS[a.tier].name}</span></button>`).join('')}</div><div style="text-align:center;padding:4px 0 36px"><button class="btn mint" id="toShop">뽑기 하러 가기</button></div>`;
 }
 /* ---------- 칭호 ---------- */
 let ttF='all';
@@ -3540,64 +3896,383 @@ $('#pBody').addEventListener('click',e=>{
   if(e.target.closest('#claimAll')){const n=P.claimAll();if(n){sfx('coin');P.toast('+'+fmt(n)+'P 받았어요!')}renderProf()}
 });
 
-/* ---------- 상점 ---------- */
-function shopTile(a,t,ss){
-  const own=P.owns(a.id),soon=ss.st==='soon';
-  const lock=own?'':'<span class="lock"><svg viewBox="0 0 12 12" fill="none" stroke="#2a1f3d" stroke-width="1.8" stroke-linecap="round"><rect x="2" y="5.5" width="8" height="5.5" rx="1.5" fill="#ffd23f"/><path d="M3.8 5.5V4a2.2 2.2 0 0 1 4.4 0v1.5"/></svg></span>';
-  const tag=ss.st==='on'&&!own?`<span class="tag hot">${P.seasonLeftTxt(ss)}</span>`:'';
-  const foot=own?'<span class="own">보유중</span>':soon?`<span class="own">${P.seasonOpenTxt(ss)}</span>`:`<span class="price"><i class="coin">P</i>${fmt(a.price)}</span>`;
-  return `<button class="atile${own?' on':''}${soon?' soon':''}" data-id="${a.id}" style="--tc:${t.col}">${tag}${lock}${frame(a.id,64,'happy',true)}<span class="an">${soon?'???':a.name}</span>${foot}</button>`;
+})();
+/* 뽑기 화면: 가챠 기계 · 캡슐 연출 · 확률표 · 뽑기 기록 · 도감(아바타/칭호) · 업데이트 선물
+   - 계산(확률·천장·뽑기권)은 gacha.js, 여기는 화면과 연출만 맡아요
+   - 연출 도중에 '건너뛰기'나 뒤로가기를 눌러도 결과는 이미 저장돼 있어요 */
+(()=>{
+'use strict';
+const P=window.PP,{INK,$,fmt,sfx,store,save}=P;
+const app=$('#app'),G=P.gacha,frame=P.avFrame,esc=P.esc;
+const COL=P.TIERS.slice(0,5).map(t=>t.col);
+const RN=P.TIERS.slice(0,5).map(t=>t.name);
+const rnd=Math.random;
+const TK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z" fill="#ffd23f" stroke="#2a1f3d" stroke-width="2" stroke-linejoin="round"/><path d="M14.5 8.5v7" stroke="#2a1f3d" stroke-width="1.8" stroke-dasharray="2 2"/></svg>';
+let tab='g',dtab='av',uid=0;
+
+const gname=(kind,gi)=>(kind==='s'?'한정 ':'')+G.CFG[kind].grades[gi];
+const dday=left=>left<=1?'오늘까지':'D-'+(left-1);
+const mdText=s=>{const[,m,d]=s.split('-').map(Number);return m+'월 '+d+'일'};
+const costTxt=c=>c.t?`${TK} 뽑기권 ${c.t}장`:`<i class="coin">P</i> ${fmt(c.p)}`;
+
+/* ---------- 그림: 캡슐 · 기계 ---------- */
+function capSVG(r){
+  const id='cg'+(uid++),top=r===4?`url(#${id})`:COL[r];
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">${r===4?`<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7ab8"/><stop offset=".35" stop-color="#ffd23f"/><stop offset=".65" stop-color="#5ef0b6"/><stop offset="1" stop-color="#8f9bff"/></linearGradient></defs>`:''}<g class="cb"><path d="M10 50A40 40 0 0 0 90 50Z" fill="#fffdf7" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><path d="M24 64A30 30 0 0 0 38 76" fill="none" stroke="#d8d4e6" stroke-width="5" stroke-linecap="round"/></g><g class="ct"><path d="M10 50A40 40 0 0 1 90 50Z" fill="${top}" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><path d="M22 40A30 30 0 0 1 44 22" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/></g></svg>`;
 }
-/* 기간 한정 칸: 열려 있거나 곧 열릴 것, 끝났어도 가진 것만 보여요 */
-function seasonHTML(){
-  const t=P.TIERS[5],list=P.AVATARS.filter(a=>a.season).map(a=>({a,ss:P.seasonState(a)})).filter(x=>x.ss.st==='on'||x.ss.st==='soon'||(x.ss.st==='ended'&&P.owns(x.a.id)));
-  if(!list.length)return '';
-  const names=[];list.forEach(x=>{if(x.ss.st==='on'&&!names.some(n=>n[0]===x.a.season))names.push([x.a.season,x.ss.S.name+' · '+P.seasonLeftTxt(x.ss)])});
-  return `<div class="tierh"><span class="tchip" style="--tc:${t.col}">기간 한정</span><span class="pr">${fmt(t.price)}P</span></div>${names.length?`<p class="note" style="margin:-4px 0 10px">${names.map(n=>n[1]).join(' / ')} · 끝나면 더 이상 살 수 없어요</p>`:''}<div class="agrid">${list.map(x=>shopTile(x.a,t,x.ss)).join('')}</div>`;
+const PILE_COL={g:['#ff6fa5','#ffd23f','#3ddc97','#4fa8ff','#9b6bff','#ff8a3d'],s:['#e63946','#2fa66a','#ffcf4a','#bfe3ff','#e63946','#2fa66a']};
+const PILE=[[78,170,17,-20],[114,174,17,15],[150,170,17,-10],[176,158,15,30],[94,148,17,40],[132,148,17,-35],[160,134,15,10],[68,138,15,-50],[112,122,16,25],[86,112,14,-15],[144,110,14,50],[120,92,13,-30]];
+function machineSVG(kind){
+  const ltd=kind==='s',id='mc'+(uid++),pc=PILE_COL[kind],bodyC=ltd?'#d83a4a':'#ff6fa5';
+  const pile=PILE.map(([x,y,r,rot],i)=>`<g transform="translate(${x} ${y}) rotate(${rot})"><g class="pc" style="animation-delay:${(-i*.41).toFixed(2)}s"><path d="M${-r} 0A${r} ${r} 0 0 0 ${r} 0Z" fill="#fffdf7" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/><path d="M${-r} 0A${r} ${r} 0 0 1 ${r} 0Z" fill="${pc[i%pc.length]}" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/></g></g>`).join('');
+  const top=ltd
+    ?`<path d="M90 14Q96-14 134-16Q128 0 152 14Z" fill="#e63946" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><rect x="84" y="10" width="72" height="16" rx="8" fill="#fff" stroke="${INK}" stroke-width="4"/><circle cx="136" cy="-16" r="9" fill="#fff" stroke="${INK}" stroke-width="4"/>`
+    :`<rect x="96" y="6" width="48" height="20" rx="8" fill="#ffd23f" stroke="${INK}" stroke-width="4.5"/><circle cx="120" cy="4" r="6" fill="#ff6fa5" stroke="${INK}" stroke-width="3.5"/>`;
+  const snow=ltd?`<path d="M38 170Q38 160 50 160Q56 152 66 160Q76 150 86 160Q98 152 108 160Q120 150 130 160Q142 152 152 160Q164 150 174 160Q188 154 192 162Q202 160 202 172Z" fill="#fff" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>`:'';
+  const lights=ltd?`<path d="M48 176Q120 192 192 176" fill="none" stroke="${INK}" stroke-width="2.5"/>`+[58,76,94,112,130,148,166,184].map((x,i)=>{const y=176+Math.sin((x-48)/144*Math.PI)*8.5;return `<circle class="tl" cx="${x}" cy="${y.toFixed(1)}" r="4.8" fill="${['#ff5a6e','#ffd23f','#3ddc97','#6fb6ff'][i%4]}" stroke="${INK}" stroke-width="2.5" style="animation-delay:${(-i*.21).toFixed(2)}s"/>`}).join(''):'';
+  const label=ltd?'한정 뽑기':'뽑기';
+  return `<svg class="gm" viewBox="0 -20 240 320" aria-hidden="true"><defs><clipPath id="${id}"><circle cx="120" cy="100" r="80"/></clipPath></defs>
+<circle cx="120" cy="100" r="82" fill="rgba(255,255,255,${ltd?.4:.6})"/><g clip-path="url(#${id})">${pile}</g><circle cx="120" cy="100" r="82" fill="none" stroke="${INK}" stroke-width="5"/>
+<path d="M52 74A74 74 0 0 1 90 36" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".8"/><circle cx="48" cy="92" r="3.5" fill="#fff" opacity=".8"/>${top}
+<rect x="38" y="164" width="164" height="108" rx="22" fill="${bodyC}" stroke="${INK}" stroke-width="5"/><path d="M52 180Q120 172 188 180" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".3"/>
+<rect x="56" y="184" width="128" height="26" rx="10" fill="#fffdf7" stroke="${INK}" stroke-width="4"/><text x="120" y="204" text-anchor="middle" font-family="Jua,'Apple SD Gothic Neo','Malgun Gothic',sans-serif" font-size="20" fill="${INK}">${label}</text>
+<g transform="translate(84 236)"><circle r="22" fill="#ffd23f" stroke="${INK}" stroke-width="4.5"/><g class="knob"><rect x="-4.5" y="-17" width="9" height="34" rx="4.5" fill="${INK}"/><circle r="6" fill="#fff" stroke="${INK}" stroke-width="2.5"/></g></g>
+<rect x="128" y="218" width="52" height="24" rx="8" fill="#fffdf7" stroke="${INK}" stroke-width="4"/><rect x="148" y="224" width="12" height="12" rx="3" fill="${INK}"/>
+<rect x="106" y="248" width="74" height="22" rx="10" fill="#3a2d55" stroke="${INK}" stroke-width="4.5"/><path d="M114 254H172" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".25"/>
+<rect x="50" y="268" width="34" height="14" rx="6" fill="${INK}"/><rect x="156" y="268" width="34" height="14" rx="6" fill="${INK}"/>${snow}${lights}</svg>`;
 }
-function seasonOn(){return P.AVATARS.some(a=>a.season&&P.seasonState(a).st==='on')}
-function renderShop(){
-  $('#shPts').innerHTML=`<i class="coin">P</i> ${fmt(store.pts)}P`;
-  let h=seasonOn()?seasonHTML():'';
-  P.TIERS.forEach(t=>{
-    if(t.id===5)return;
-    const list=P.AVATARS.filter(a=>a.tier===t.id&&!a.season);
-    h+=`<div class="tierh"><span class="tchip" style="--tc:${t.col}">${t.name}</span><span class="pr">${t.id===0?'100P':fmt(t.price)+'P'}</span></div><div class="agrid">`;
-    h+=list.map(a=>shopTile(a,t,{st:'perm'})).join('');
-    h+='</div>';
+
+/* ---------- 화면: 탭 · 기계 ---------- */
+function tabsHTML(){
+  const lo=G.limOn(),left=G.limLeft();
+  return [['g','일반 뽑기',''],['s','한정 뽑기',lo?`<i class="dd">${dday(left)}</i>`:''],['d','도감','']]
+    .map(([k,n,x])=>`<button class="chip${k==='s'?' ltdc':''}" role="tab" aria-pressed="${tab===k}" data-t="${k}">${n}${x}</button>`).join('');
+}
+function lineupHTML(){
+  const l=P.AVATARS.filter(a=>a.season).sort((a,b)=>b.gr-a.gr);
+  return `<div class="glineup" aria-label="이번 한정 친구들">${l.map(a=>frame(a.id,28,'happy',false,P.owns(a.id)?'':'sil')).join('')}</div>`;
+}
+function closedHTML(){
+  const a=P.AVATARS.find(x=>x.season),st=a?P.seasonState(a).st:'ended';
+  return `<div class="gstage ltd"><div class="gcl"><div style="opacity:.55;filter:grayscale(.7)">${machineSVG('s')}</div><p><b>${st==='soon'?'한정 뽑기가 곧 열려요':'이번 한정 뽑기가 끝났어요'}</b></p><p class="hint" style="color:#fff;opacity:.85">${st==='soon'?'조금만 기다려 주세요!':'가진 한정 친구들은 계속 함께해요.<br>다음 한정 뽑기를 기다려 주세요!'}</p><button class="btn sm white" data-t="d">도감 보기</button></div></div>`;
+}
+function stageHTML(kind){
+  const ltd=kind==='s';
+  if(ltd&&!G.limOn())return closedHTML();
+  const tk=G.tickets(kind),left=G.limLeft(),pt=G.pity(kind),c1=G.cost(kind,1),c10=G.cost(kind,10),ok1=G.can(kind,1),ok10=G.can(kind,10);
+  const top=`<div class="gtop"><span class="gchip">${TK}${ltd?'한정':'일반'} 뽑기권 <b>${tk}</b>장</span>${ltd?`<span class="gchip dd">${dday(left)}</span>`:`<span class="gchip">도감 ${G.dex().perm[0]}/${G.dex().perm[1]}</span>`}</div>`;
+  const pity=ltd?`<span>전설 확정까지 <b>${pt.l}</b>회</span>`:`<span>전설 이상 확정까지 <b>${pt.l}</b>회</span><span>신화 확정까지 <b>${pt.m}</b>회</span>`;
+  const btns=`<div class="gbtns"><button class="btn ${ltd?'pink':'grape'} gbtn${ok1?'':' no'}" data-n="1"><b>1회</b><small>${costTxt(c1)}</small></button><button class="btn ${ltd?'pink':'grape'} gbtn${ok10?'':' no'}" data-n="10"><span class="bd">마지막은 ${ltd?'한정 영웅':'영웅'} 이상!</span><b>10연</b><small>${costTxt(c10)}</small></button></div>`;
+  let ex='';
+  if(ltd){
+    if(left<=3)ex+=`<div class="gbanner red">${left<=1?'한정 뽑기가 오늘 끝나요!':'한정 뽑기가 곧 끝나요! 앞으로 '+left+'일 남았어요.'}<br>끝나면 남은 한정 뽑기권은 사라져요.</div>`;
+    ex+=`<div class="gbanner">${mdText(P.SEASONS.xmas.to)}까지 · 매일 첫 판을 하면 한정 뽑기권 1장!<br>${store.ld===P.kstDay()?'오늘 것은 이미 받았어요':'오늘 것은 아직이에요'}</div>`+lineupHTML();
+  }
+  return `<div class="gstage${ltd?' ltd':''}">${top}${machineSVG(kind).replace('class="gm"','class="gm idle"')}${btns}<div class="gpity">${pity}</div><div class="glinks"><button class="btn sm white" data-act="odds">확률 보기</button><button class="btn sm white" data-act="hist">뽑기 기록</button></div>${ex}</div><div style="height:30px"></div>`;
+}
+
+/* ---------- 도감 ---------- */
+function avTile(a){
+  const own=P.owns(a.id),col=P.TIERS[a.tier].col,cp=store.cp[a.id]||0;
+  if(!own)return `<button class="atile sil" data-dx="${a.id}" style="--tc:${col}">${frame(a.id,64,'happy',false)}<span class="an">???</span></button>`;
+  return `<button class="atile${a.id===store.av?' on':''}" data-dx="${a.id}" style="--tc:${col}">${a.id===store.av?'<span class="tag">장착중</span>':''}${cp?`<span class="cx">×${cp+1}</span>`:''}${frame(a.id,64,'happy',true)}<span class="an">${a.name}</span></button>`;
+}
+function dexAv(){
+  const D=G.dex(),own=D.perm[0]+D.ltd[0],tot=D.perm[1]+D.ltd[1],pct=Math.round(own/tot*100);
+  let h=`<div class="dhead"><span class="t">모은 친구</span><span class="pg"><i style="width:${pct}%"></i></span><span class="pc2">${own}/${tot}</span></div>`;
+  P.TIERS.slice(0,5).forEach(t=>{
+    const l=P.AVATARS.filter(a=>a.tier===t.id&&!a.season),n=l.filter(a=>P.owns(a.id)).length;
+    h+=`<div class="tierh"><span class="tchip" style="--tc:${t.col}">${t.name}</span><span class="pr">${n}/${l.length}</span></div><div class="agrid">${l.map(avTile).join('')}</div>`;
   });
-  if(!seasonOn())h+=seasonHTML();
-  $('#shBody').innerHTML=h+'<div style="height:30px"></div>';
-  /* 지금 열린 한정 아바타를 봤다고 기록해서 허브 알림 점을 꺼요 */
+  const lt=P.AVATARS.filter(a=>a.season).sort((a,b)=>b.gr-a.gr),ln=lt.filter(a=>P.owns(a.id)).length;
+  h+=`<div class="tierh"><span class="tchip" style="--tc:${P.TIERS[5].col}">연말연시 한정</span><span class="pr">${ln}/${lt.length}${G.limOn()?'':' · 종료'}</span></div><div class="agrid">${lt.map(avTile).join('')}</div>`;
+  return h;
+}
+function dexTt(){
+  const L=P.titleList(),own=L.filter(t=>P.titleHas(t.id)).length;
+  let h=`<div class="dhead"><span class="t">모은 칭호</span><span class="pg"><i style="width:${Math.round(own/L.length*100)}%"></i></span><span class="pc2">${own}/${L.length}</span></div>`;
+  P.TGR.forEach(g=>{
+    const l=L.filter(t=>t.g===g.id);if(!l.length)return;
+    const n=l.filter(t=>P.titleHas(t.id)).length;
+    h+=`<div class="tierh"><span class="tchip" style="--tc:${g.col}">${g.name}</span><span class="pr">${n}/${l.length}</span></div><div class="dtl">${l.map(t=>P.titleHas(t.id)?`<button class="tbt" data-ti="${t.id}">${P.badge(t.id)}</button>`:`<button class="tbt lk" data-ti="${t.id}"><i class="tt">${t.hid?'???':esc(t.name)}</i></button>`).join('')}</div>`;
+  });
+  return h;
+}
+function dexHTML(){
+  const D=G.dex(),L=P.titleList(),tn=L.filter(t=>P.titleHas(t.id)).length;
+  return `<div class="dsub"><button class="chip" aria-pressed="${dtab==='av'}" data-dt="av">아바타 ${D.perm[0]+D.ltd[0]}/${D.perm[1]+D.ltd[1]}</button><button class="chip" aria-pressed="${dtab==='tt'}" data-dt="tt">칭호 ${tn}/${L.length}</button></div>${dtab==='av'?dexAv():dexTt()}<div style="height:30px"></div>`;
+}
+
+/* ---------- 시트(작은 팝업) ---------- */
+function sheet(html,btns,cls=''){
+  const m=document.createElement('div');m.className='modal';
+  m.innerHTML=`<div class="sheet ${cls}">${html}<div class="btns">${btns.map(b=>`<button class="btn ${b[2]||'white'}" id="${b[0]}">${b[1]}</button>`).join('')}</div></div>`;
+  app.appendChild(m);
+  const close=()=>{sfx('click');m.remove()};
+  btns.forEach(b=>{m.querySelector('#'+b[0]).onclick=()=>{if(b[3]){b[3](m)}else close()}});
+  m.addEventListener('pointerdown',e=>{if(e.target===m){P.swallowClick(450);close()}});
+  return m;
+}
+const pf=v=>(v>=10?String(Math.round(v*10)/10):v.toFixed(2).replace(/0$/,'').replace(/\.0$/,''))+'%';
+function oddsSheet(kind){
+  const ltd=kind==='s',c=G.CFG[kind],rows=G.oddsTable(kind);
+  const notes=ltd
+    ?[`10연의 마지막 한 번은 한정 영웅 이상이 확정이에요`,`${c.pityL}번 안에 한정 전설이 안 나오면 다음 번은 한정 전설 확정이에요`,'확정이 나오면 횟수는 다시 처음부터 세요','한정 뽑기는 기간이 끝나면 더 이상 뽑을 수 없어요']
+    :[`10연의 마지막 한 번은 영웅 이상이 확정이에요`,`${c.pityL}번 안에 전설 이상이 안 나오면 다음 번은 전설 이상 확정이에요 (전설 75% · 신화 25%)`,`${c.pityM}번 안에 신화가 안 나오면 다음 번은 신화 확정이에요`,'확정이 나오면 횟수는 다시 처음부터 세요'];
+  sfx('click');
+  sheet(`<h2>${c.name} 확률</h2><table class="otb"><tr><th>등급</th><th>확률</th><th>종류</th><th>한 종류당</th></tr>${rows.map(x=>`<tr><td><span class="tchip" style="--tc:${COL[x.r]}">${ltd?'한정 ':''}${x.name}</span></td><td>${pf(x.pct)}</td><td>${x.n}종</td><td>${pf(x.each)}</td></tr>`).join('')}</table><ul class="gl">${notes.map(n=>`<li>${n}</li>`).join('')}</ul><p class="hint" style="margin:0">뽑기 1회 ${fmt(c.cost)}P · 10연 ${fmt(c.ten)}P (뽑기권이 있으면 먼저 써요)</p>`,[['goOk','닫기','mint']],'gt');
+}
+const ago=t=>{const s=(Date.now()-t)/1000;if(s<60)return'방금';if(s<3600)return Math.floor(s/60)+'분 전';if(s<86400)return Math.floor(s/3600)+'시간 전';const d=new Date(t+9*3600e3);return(d.getUTCMonth()+1)+'/'+d.getUTCDate()};
+function histSheet(){
+  sfx('click');
+  const L=store.gh||[];
+  const rows=L.map(h=>{const a=P.AV_MAP[h.id];if(!a)return'';return `<div class="hrow">${frame(h.id,30,'happy',false)}<span class="mid"><span>${esc(a.name)}</span><small>${ago(h.t)}</small></span><span class="tchip" style="--tc:${COL[h.r]||COL[0]}">${h.k==='s'?'한정 ':''}${RN[h.r]||''}</span></div>`}).join('');
+  sheet(`<h2>뽑기 기록</h2>${rows?`<div class="hlist">${rows}</div><p class="hint" style="margin:0">최근 ${L.length}번까지만 보여요 · 지금까지 모두 ${fmt(store.gn||0)}번 뽑았어요</p>`:'<p class="hint">아직 뽑은 기록이 없어요</p>'}`,[['ghOk','닫기','mint']],'gt');
+}
+function avSheet(id){
+  const a=P.AV_MAP[id];if(!a)return;
+  if(!P.owns(id)){sfx('click');P.toast('아직 못 만난 친구예요! 뽑기에서 만날 수 있어요');return}
+  sfx('click');
+  const cp=store.cp[id]||0,col=a.season?COL[a.gr]:P.TIERS[a.tier].col,nm=a.season?'한정 '+RN[a.gr]:RN[a.tier];
+  const m=sheet(`<span class="tchip" style="--tc:${col}">${nm}</span>${frame(id,110,'happy',true,'bigav')}<h2>${a.name}</h2><p class="dsc">${cp?`${cp+1}개 보유 · 여분 ${cp}개`:'1개 보유'}</p>`,
+    store.av===id?[['dxOk','닫기','mint']]:[['dxOk','닫기','white'],['dxEq','장착하기','mint',mm=>{P.equip(id);sfx('good');mm.remove();P.toast(a.name+' 장착!');renderShop()}]]);
+  return m;
+}
+function ttSheet(id){
+  const t=P.titleById(id);if(!t)return;
+  sfx('click');
+  const own=P.titleHas(id),hid=t.hid&&!own;
+  let body='';
+  if(own)body=`<p class="dsc">${esc(t.desc)}</p>`;
+  else if(hid)body='<p class="dsc">숨은 칭호예요. 아주 어려운 조건이 숨어 있어요!</p>';
+  else{const pr=P.titleProg(t);body=`<p class="dsc">${esc(t.desc)}</p><div class="dsc pgb"><i style="width:${Math.round(pr.cur/pr.goal*100)}%"></i></div><p class="hint" style="margin:0">${pr.label||fmt(pr.cur)+' / '+fmt(pr.goal)}</p>`}
+  const cur=P.curTitle()===id;
+  sheet(`<div>${own?P.badge(id):`<i class="tt">${hid?'???':esc(t.name)}</i>`}</div>${body}`,
+    own&&!cur?[['dxOk','닫기','white'],['dxEq','장착하기','mint',mm=>{P.setTitle(id);sfx('good');mm.remove();P.toast('칭호를 바꿨어요!')}]]:[['dxOk',cur?'장착중이에요':'닫기','mint']]);
+}
+/* 업데이트 선물: 예전에 아바타를 산 사람에게 한 번만 알려줘요 */
+function giftSheet(){
+  const n=store.convN|0;if(!n)return;
+  store.convN=0;save();
+  sheet(`<h2>업데이트 선물!</h2><p class="how">상점이 <b>뽑기</b>로 바뀌었어요.<br>지금까지 모은 아바타 덕분에<br><b>일반 뽑기권 ${n}장</b>을 드려요!</p><div style="font-size:3rem;line-height:1;display:flex;gap:.2em;align-items:center">${TK.replace('<svg','<svg style="width:1.1em;height:1.1em"')}<span>×${n}</span></div>`,[['gfOk','받았어요','mint',mm=>{sfx('coin');mm.remove();renderShop();P.refreshDot&&P.refreshDot()}]]);
+}
+
+/* ---------- 연출 ---------- */
+function burst(host,r,n,o={}){
+  const cols=r===4?['#ff7ab8','#ffd23f','#5ef0b6','#6fb6ff','#b88cff','#fff']:[COL[r],'#fff','#ffd23f',COL[r]],sc=o.sc||1;
+  for(let i=0;i<n;i++){
+    const e=document.createElement('i'),ang=rnd()*6.283,dist=(70+rnd()*170)*(1+r*.18)*sc;
+    e.className='gpt'+(o.star||rnd()<.45?' st':'');
+    e.style.cssText=`--dx:${Math.cos(ang)*dist|0}px;--dy:${Math.sin(ang)*dist|0}px;--r:${(rnd()*720-360)|0}deg;--c:${cols[i%cols.length]};--s:${(5+rnd()*10*(sc>.6?1:.6))|0}px;--t:${(.8+rnd()*.7).toFixed(2)}s;--dl:${(rnd()*.12).toFixed(2)}s;--py:${o.y||'40%'}`;
+    host.appendChild(e);setTimeout(()=>e.remove(),1900);
+  }
+}
+const flash=(host,r)=>{const f=document.createElement('div');f.className='gflash on'+(r===4?' myth':'');host.appendChild(f);setTimeout(()=>f.remove(),1400)};
+const rays=(host,r)=>{const x=document.createElement('div');x.className='grays'+(r===4?' myth':'');host.insertBefore(x,host.firstChild);try{x.animate([{opacity:0},{opacity:r===4?.62:.55}],{duration:500,fill:'both'})}catch(e){}};
+const shake=host=>{host.classList.add('gscr');setTimeout(()=>host.classList.remove('gscr'),550)};
+const FX=['good','rare','epic','legend','myth'];
+
+function playPull(r){
+  const kind=r.kind,ltd=kind==='s',n=r.n,items=r.res;
+  const ov=document.createElement('div');ov.className='modal gov'+(ltd?' ltd':'');
+  ov.innerHTML='<button class="btn gsk" id="gSkip">건너뛰기 ▶▶</button><div class="gstg" id="gStg"></div><div class="gbt" id="gBt"></div>';
+  app.appendChild(ov);
+  const stg=ov.querySelector('#gStg'),bt=ov.querySelector('#gBt');
+  let skip=false,dead=false,finished=false,onSkip=null;
+  const waits=new Set(),live=()=>!skip&&!dead;
+  const sleep=ms=>new Promise(res=>{if(skip||dead)return res();const o={res};o.t=setTimeout(()=>{waits.delete(o);res()},ms);waits.add(o)});
+  const tapOn=el=>new Promise(res=>{if(skip||dead)return res();const o={res};waits.add(o);el.addEventListener('click',()=>{waits.delete(o);res()},{once:true})});
+  const release=()=>{waits.forEach(o=>{clearTimeout(o.t);o.res()});waits.clear()};
+  ov.querySelector('#gSkip').onclick=()=>{
+    if(skip)return;sfx('click');skip=true;ov.classList.add('skp');release();
+    ov.querySelectorAll('.gpt,.gflash,.gmyth').forEach(x=>x.remove());
+    const b=ov.querySelector('#gSkip');if(b)b.remove();
+    if(onSkip)onSkip();
+  };
+  const close=()=>{dead=true;release();ov.remove();renderShop();if(P.refreshDot)P.refreshDot()};
+
+  function finish(){
+    if(finished||dead)return;finished=true;
+    const b=ov.querySelector('#gSkip');if(b)b.remove();
+    const one=n===1,it=items[0],c=G.cost(kind,n),can=G.can(kind,n);
+    bt.innerHTML=`${one&&it.isNew?'<button class="btn sm white" id="gEq">장착하기</button><span class="gbr"></span>':''}<button class="btn white" id="gClose">확인</button><button class="btn ${ltd?'pink':'grape'}${can?'':' no'}" id="gAgain">${one?'한 번 더':'10연 한 번 더'}<br><small>${costTxt(c)}</small></button>`;
+    bt.querySelector('#gClose').onclick=()=>{sfx('click');close()};
+    bt.querySelector('#gAgain').onclick=()=>{
+      if(!can){sfx('bad');P.toast('포인트가 부족해요');return}
+      close();doPull(kind,n);
+    };
+    const eq=bt.querySelector('#gEq');
+    if(eq)eq.onclick=()=>{P.equip(it.id);sfx('good');eq.remove();P.toast(P.AV_MAP[it.id].name+' 장착!')};
+  }
+
+  /* 기계가 흔들리고(캡슐이 나오고) */
+  async function machinePhase(one){
+    stg.innerHTML=`<div class="gmw" id="gMw">${machineSVG(kind)}<div class="gcw" id="gCw"></div></div>`;
+    if(skip)return;
+    const mw=stg.querySelector('#gMw'),gm=mw.querySelector('.gm');
+    gm.classList.add('pulling');mw.classList.add('gshake');
+    sfx('rattle');await sleep(350);sfx('rattle');await sleep(350);sfx('rattle');await sleep(one?350:750);
+    mw.classList.remove('gshake');gm.classList.remove('pulling');
+    if(one&&live()){
+      const cw=stg.querySelector('#gCw');cw.style.top='73.5%';
+      cw.innerHTML=`<span class="cap" style="--rc:${COL[items[0].r]}">${capSVG(items[0].r)}</span>`;
+      sfx('drop');
+      try{cw.animate([{transform:'translateY(-90%)',opacity:0},{transform:'translateY(0)',opacity:1,offset:.25},{transform:'translateY(75%)',offset:.6},{transform:'translateY(58%)',offset:.8},{transform:'translateY(75%)'}],{duration:650,fill:'forwards'})}catch(e){}
+      await sleep(750);
+    }
+  }
+
+  /* 캡슐 → 열림 → 빛 → 실루엣 → 컬러 아바타 */
+  async function openSeq(host,it,tap){
+    const rr=it.r,col=COL[rr],S=Math.max(130,Math.min(220,Math.floor(Math.min(app.clientWidth*.58,app.clientHeight*.3))));
+    host.style.setProperty('--rc',col);
+    host.innerHTML=`<div class="gcapw"><button class="cap${rr>=3?' glow':''} pulse" aria-label="캡슐 열기" style="--rc:${col}">${capSVG(rr)}</button>${tap?'<p class="gtap">캡슐을 눌러서 열어요!</p>':''}</div>`;
+    const cap=host.querySelector('.cap'),capw=host.querySelector('.gcapw');
+    if(live()){try{cap.animate([{transform:'scale(.2)',opacity:0},{transform:'scale(1.15)',opacity:1,offset:.7},{transform:'scale(1)'}],{duration:450})}catch(e){}sfx('pop')}
+    await sleep(tap?450:700);
+    if(tap&&live())await tapOn(host);
+    if(live()){cap.classList.remove('pulse');cap.classList.add('cw');sfx('crack')}
+    await sleep(rr>=3?800:480);
+    if(live()){
+      cap.classList.remove('cw');cap.classList.add('open');
+      sfx(FX[rr]);flash(host,rr);rays(host,rr);burst(host,rr,[14,22,32,46,70][rr]);
+      if(rr>=3){shake(host);const b=document.createElement('p');b.className='gmyth'+(rr===3?' gleg':'');b.textContent=rr===4?'신화 등장!':'전설 등장!';host.appendChild(b)}
+    }
+    await sleep(rr===4?1000:rr===3?700:500);
+    const a=P.AV_MAP[it.id],grv=document.createElement('div');grv.className='grv';
+    grv.innerHTML=`<div class="gav" style="width:${S}px;height:${S}px">${P.avatarSVG(it.id,'happy',S,{anim:true})}</div><h2 class="gnm">${esc(a.name)}</h2><div class="gtags"><span class="tchip" style="--tc:${col}">${gname(kind,it.gi)}</span>${it.isNew?'<span class="gnew">NEW!</span>':''}</div>${it.isNew?'':`<p class="gdup">이미 있는 친구예요 · 여분 +1 (모두 ${it.copies+1}개)</p>`}`;
+    capw.replaceWith(grv);
+    if(skip&&!host.querySelector('.grays')){rays(host,rr)}
+    const gav=grv.querySelector('.gav');
+    gav.classList.add('in');
+    await sleep(rr>=3?900:600);
+    gav.classList.add('col');
+    if(live()){burst(host,Math.max(1,rr-1),16,{star:true,sc:.7});sfx('pop')}
+    await sleep(rr>=3?450:300);
+    grv.querySelector('.gnm').classList.add('in');await sleep(160);
+    grv.querySelector('.gtags').classList.add('in');await sleep(160);
+    const d=grv.querySelector('.gdup');if(d)d.classList.add('in');
+    gav.classList.add('bnc');
+  }
+
+  async function single(){
+    await machinePhase(true);
+    if(dead)return;
+    await openSeq(stg,items[0],true);
+    finish();
+  }
+
+  async function ten(){
+    await machinePhase(false);
+    if(dead)return;
+    const opened=items.map(()=>false);let busy=false;
+    stg.innerHTML=`<div class="gg10" id="gGrid">${items.map((it,i)=>`<button class="gcell waiting" data-i="${i}" style="--rc:${COL[it.r]};--d:${(i*.11).toFixed(2)}s" aria-label="캡슐 ${i+1}"><span class="cap${it.r>=3?' glow':''}" style="--rc:${COL[it.r]}">${capSVG(it.r)}</span></button>`).join('')}</div><p class="gsum" id="gSum">캡슐을 눌러서 열어요</p>`;
+    const grid=stg.querySelector('#gGrid'),sum=stg.querySelector('#gSum');
+    if(live()){for(let i=0;i<items.length;i++){if(i%2===0)sfx('drop');await sleep(110)}await sleep(350)}
+    if(dead)return;
+    bt.innerHTML='<button class="btn mint" id="gAll">모두 열기</button>';
+    const allB=bt.querySelector('#gAll');
+
+    const setCell=(cell,it)=>{
+      const a=P.AV_MAP[it.id];
+      cell.className='gcell opened r'+it.r;cell.style.setProperty('--rc',COL[it.r]);
+      cell.innerHTML=`${it.isNew?'<span class="nw">NEW</span>':it.copies?`<span class="xn">×${it.copies+1}</span>`:''}<span class="ci">${P.avatarSVG(it.id,'happy',50,{anim:false})}</span><span class="cn">${esc(a.name)}</span>`;
+    };
+    const done=()=>{
+      if(!opened.every(Boolean)||finished)return;
+      const nn=items.filter(x=>x.isNew).length,hi=items.filter(x=>x.r>=3).length;
+      sum.textContent=`NEW ${nn}개 · ${ltd?'한정 전설':'전설 이상'} ${hi}개`;
+      finish();
+    };
+    async function openCell(i){
+      if(opened[i]||(busy&&!skip))return;
+      opened[i]=true;
+      const it=items[i],cell=grid.children[i];
+      if(it.r>=3&&live()){
+        busy=true;
+        const layer=document.createElement('div');layer.className='glayer';ov.appendChild(layer);
+        await openSeq(layer,it,false);
+        if(live()){
+          const nb=document.createElement('button');nb.className='btn mint';nb.id='gNext';nb.textContent='다음';
+          nb.style.cssText='position:absolute;bottom:max(18px,env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:8;min-width:7em';
+          layer.appendChild(nb);await tapOn(nb);
+        }
+        layer.remove();busy=false;
+      }else if(live()){
+        const cap=cell.querySelector('.cap');
+        if(cap)cap.classList.add('open');
+        sfx(FX[it.r]);burst(cell,it.r,[8,12,16,0,0][it.r],{sc:.55,y:'50%'});
+        const ring=document.createElement('i');ring.className='bst';cell.appendChild(ring);
+        await sleep(330);
+      }
+      if(dead)return;
+      setCell(cell,it);done();
+    }
+    async function openAll(){
+      if(allB)allB.disabled=true;
+      const order=items.map((_,i)=>i).filter(i=>!opened[i]).sort((a,b)=>items[a].r-items[b].r||a-b);
+      for(const i of order){if(dead)return;await openCell(i);if(live())await sleep(170)}
+    }
+    grid.addEventListener('click',e=>{const c=e.target.closest('.gcell');if(c&&!c.classList.contains('opened'))openCell(+c.dataset.i)});
+    allB.onclick=()=>{sfx('click');openAll()};
+    onSkip=()=>{openAll()};
+    if(skip)await openAll();
+  }
+
+  (n===1?single():ten()).catch(e=>{try{console.error(e)}catch(_){}finished=false;skip=true;ov.classList.add('skp');finish()});
+  return ov;
+}
+
+function doPull(kind,n){
+  if(app.querySelector('.gov'))return;
+  if(!G.open(kind)){P.toast('지금은 뽑을 수 없어요');return}
+  if(!G.can(kind,n)){const c=G.cost(kind,n);sfx('bad');P.toast('포인트가 부족해요 ('+fmt(Math.max(1,c.p-store.pts))+'P 더 필요)');return}
+  sfx('click');
+  const r=G.pull(kind,n);
+  if(!r.ok){P.toast('뽑을 수 없어요');return}
+  renderShop();
+  playPull(r);
+}
+
+/* ---------- 화면 ---------- */
+function renderShop(){
+  if(P.screen&&P.screen()!=='shop')return;
+  G.fix();
+  $('#shPts').innerHTML=`<i class="coin">P</i> ${fmt(store.pts)}P`;
+  $('#shTabs').innerHTML=tabsHTML();
+  $('#shBody').innerHTML=tab==='d'?dexHTML():stageHTML(tab);
+  /* 지금 열린 한정 뽑기를 봤다고 기록해서 허브 알림 점을 꺼요 */
   const key=P.seasonKey();if(key&&store.sseen!==key){store.sseen=key;save();if(P.refreshDot)P.refreshDot()}
 }
-P.onShow.shop=renderShop;
+P.onShow.shop=()=>{
+  G.fix();
+  if(tab==='s'&&!G.limOn())tab='g';
+  const key=P.seasonKey();
+  if(G.limOn()&&(store.sseen!==key||G.tickets('s')>0)&&tab==='g')tab='s';
+  renderShop();
+  const sc=document.querySelector('#s-shop .scroll');if(sc)sc.scrollTop=0;
+  if(store.convN)setTimeout(()=>{if(P.screen()==='shop'&&!app.querySelector('.modal'))giftSheet()},350);
+};
 $('#shBack').onclick=()=>{sfx('click');P.go('hub')};
-$('#shBody').addEventListener('click',e=>{
-  const t=e.target.closest('.atile');if(!t)return;
-  const id=t.dataset.id;sfx('click');
-  if(P.owns(id)){P.toast('이미 가지고 있어요');return}
-  const ss=P.seasonState(P.AV_MAP[id]);
-  if(ss.st==='soon'){P.toast(P.seasonOpenTxt(ss)+'!');return}
-  if(ss.st==='ended'){P.toast('판매가 끝났어요');return}
-  buyModal(id);
+$('#shTabs').addEventListener('click',e=>{
+  const b=e.target.closest('[data-t]');if(!b)return;
+  sfx('click');tab=b.dataset.t;renderShop();
+  const sc=document.querySelector('#s-shop .scroll');if(sc)sc.scrollTop=0;
 });
-function buyModal(id){
-  const a=P.AV_MAP[id],t=tier(id),need=a.price-store.pts;
-  const m=document.createElement('div');m.className='modal';
-  m.innerHTML=`<div class="sheet"><span class="tchip" style="--tc:${t.col}">${t.name}</span>${frame(id,110,'happy',true,'bigav')}<h2>${a.name}</h2><div class="pr2"><i class="coin">P</i> ${fmt(a.price)}P</div><p class="hint">내 포인트 ${fmt(store.pts)}P${a.season?` · ${P.SEASONS[a.season].name} 한정, ${P.seasonLeftTxt(P.seasonState(a))}`:''}</p><div class="btns"><button class="btn white" id="bNo">다음에</button>${need>0?`<button class="btn" id="bBuy" disabled>${fmt(need)}P 부족</button>`:'<button class="btn mint" id="bBuy">구매하기</button>'}</div></div>`;
-  app.appendChild(m);
-  m.addEventListener('pointerdown',e=>{if(e.target===m){sfx('click');P.swallowClick(450);m.remove()}});
-  $('#bNo').onclick=()=>{sfx('click');m.remove()};
-  if(need>0)return;
-  $('#bBuy').onclick=()=>{
-    if(!P.buy(id)){m.remove();return}
-    sfx('win');renderShop();P.refreshDot();
-    m.innerHTML=`<div class="sheet"><h2>${a.name} 획득!</h2>${frame(id,110,'wow',true,'bigav')}<p>바로 장착할까요?</p><div class="btns"><button class="btn white" id="eNo">나중에</button><button class="btn mint" id="eOk">장착하기</button></div></div>`;
-    $('#eNo').onclick=()=>{sfx('click');m.remove()};
-    $('#eOk').onclick=()=>{P.equip(id);sfx('good');m.remove();P.toast(a.name+' 장착!')};
-  };
-}
+$('#shBody').addEventListener('click',e=>{
+  const n=e.target.closest('[data-n]');if(n){doPull(tab,+n.dataset.n);return}
+  const a=e.target.closest('[data-act]');
+  if(a){if(a.dataset.act==='odds')oddsSheet(tab);else histSheet();return}
+  const t=e.target.closest('[data-t]');if(t){sfx('click');tab=t.dataset.t;renderShop();return}
+  const dt=e.target.closest('[data-dt]');if(dt){sfx('click');dtab=dt.dataset.dt;renderShop();return}
+  const dx=e.target.closest('[data-dx]');if(dx){avSheet(dx.dataset.dx);return}
+  const ti=e.target.closest('[data-ti]');if(ti)ttSheet(ti.dataset.ti);
+});
+
+/* 허브의 알림 점: 한정 뽑기가 열렸는데 아직 안 봤거나, 쓸 뽑기권이 있으면 켜요 */
+P.shopNew=()=>{G.fix();const key=P.seasonKey();return(!!key&&store.sseen!==key)||G.tickets('g')>0||(G.limOn()&&G.tickets('s')>0)};
+P.shop={playPull,doPull,capSVG,machineSVG};
+G.convert();
 })();
 /* 서버 연동: 닉네임 등록(중복 확인), 기록 올리기, 진짜 순위 불러오기.
    서버가 없는 곳(파일로 열었을 때 등)에서는 조용히 오프라인으로 동작해요. */
@@ -3803,7 +4478,7 @@ P.netPlays=flushPlays;
 
 /* 내 포인트·아바타·업적을 서버에 백업해요 (복구 코드로 되살릴 때 써요) */
 let lastBk=0,lastSig='',bking=false;
-const bkData=()=>({av:store.av,owned:store.owned,pts:store.pts,earned:store.earned,total:store.total,recs:store.recs,buys:store.buys,best:store.best,plays:store.plays,days:(store.days||[]).slice(-400),st:store.st,ach:store.ach,tl:Object.keys(store.tl||{}),ti:store.title||'',dcn:store.dcn||0,shr:store.shr||0,wk1:store.wk1||0,wk3:store.wk3||0,sound:store.sound});
+const bkData=()=>({av:store.av,owned:store.owned,pts:store.pts,earned:store.earned,total:store.total,recs:store.recs,buys:store.buys,best:store.best,plays:store.plays,days:(store.days||[]).slice(-400),st:store.st,ach:store.ach,tl:Object.keys(store.tl||{}),ti:store.title||'',dcn:store.dcn||0,shr:store.shr||0,wk1:store.wk1||0,wk3:store.wk3||0,tk:store.tk,pt:store.pt,cp:store.cp,gn:store.gn||0,conv:store.conv||0,ld:store.ld||'',dcd:(store.dcd||[]).slice(-80),sound:store.sound});
 P.netBackup=async force=>{
   if(!NET.on||!store.reg||!store.nick||bking)return;
   const now=Date.now();if(!force&&now-lastBk<60000)return;
@@ -3849,6 +4524,9 @@ P.netRestore=async(nick,code)=>{
   store.tl={};if(Array.isArray(bk.tl))bk.tl.forEach(id=>{store.tl[id]=Date.now()});
   store.title=bk.ti&&store.tl[bk.ti]?bk.ti:'';store.tts='';store.tnew=[];
   store.dcn=bk.dcn||0;store.shr=bk.shr||0;store.wk1=bk.wk1||0;store.wk3=bk.wk3||0;
+  store.tk=Object.assign({g:0,s:0},obj(bk.tk));store.pt=Object.assign({gl:0,gm:0,sl:0},obj(bk.pt));store.cp=Object.assign({},obj(bk.cp));
+  store.gn=bk.gn||0;store.conv=bk.conv?1:0;store.ld=bk.ld||'';store.dcd=Array.isArray(bk.dcd)?bk.dcd.slice():[];store.gh=[];store.convN=0;
+  if(P.gacha)P.gacha.convert();
   save();
   return{ok:1,nick:r.nick,backup:!!r.backup};
 };
@@ -3892,7 +4570,7 @@ const P=window.PP,$=P.$;
  첫 터치 때 기록(히스토리) 한 칸을 쌓아 두고, 뒤로가기가 눌리면(popstate) 화면에 맞게 처리한 뒤 다시 쌓아요.
  게임 중: 일시정지 / 팝업: 닫기 / 다른 화면: 허브 / 허브·시작 화면: 2초 안에 한 번 더 누르면 종료 */
 let armed=0,exiting=false,trapped=false;
-const MODAL_BTNS=['pResume','mNo','ivNo','yNo','rsNo','bNo','eOk','rcOk2','wrOk','cfOk','ntOk'];
+const MODAL_BTNS=['pResume','mNo','ivNo','yNo','rsNo','bNo','eOk','rcOk2','wrOk','cfOk','ntOk','gClose','gSkip','gtOk','dxOk','gfOk','goOk','ghOk'];
 function closeTop(){
   const ms=document.querySelectorAll('#app .modal');const m=ms[ms.length-1];
   if(!m)return false;
