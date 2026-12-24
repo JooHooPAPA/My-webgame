@@ -583,6 +583,88 @@ input.txt:focus-visible{outline:4px dashed var(--grape);outline-offset:2px}
 @media(max-height:640px){.gm{width:min(50vw,200px)}.gmw{width:min(52vw,210px)}.gnm{font-size:1.7rem}.gstage{gap:6px}}
 @media(prefers-reduced-motion:reduce){.grays,.gstage.ltd::before,.gov.ltd::after,.gm .pc,.gm .tl,.cap.pulse,.gav.bnc svg{animation:none!important}}
 </style>
+<style>
+/* 정사각 프로필 틀(.pf): 테두리 모양은 등급마다 달라요 (일반 한 가지 색 → 희귀 두 색 → 영웅 빛 지나감 → 전설 반짝이 → 신화 무지갯빛 회전) */
+.pf{--b:5px;--c1:var(--tc,#b9c2d6);--c2:var(--c1);--sc:#fff;--d:calc(var(--s) + var(--b)*2);--r:calc(var(--d)*.3);--cg:#ff5a6e,#ffb02e,#ffe14d,#4ddf8a,#4db8ff,#b36bff,#ff5a6e;position:relative;flex:none;display:inline-block;width:var(--d);height:var(--d);margin:3px;vertical-align:middle}
+.pf .pfr{position:absolute;inset:0;border-radius:var(--r);background:var(--c1);box-shadow:0 0 0 3px var(--ink);overflow:hidden}
+.pf .pfin{position:absolute;inset:var(--b);border-radius:calc(var(--r) - var(--b));overflow:hidden;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#fff 0,var(--sky2) 100%);box-shadow:0 0 0 2px rgba(42,31,61,.85)}
+.pf .pfin svg{display:block;max-width:100%;max-height:100%}
+.pf.g1 .pfr,.pf.g2 .pfr,.pf.g3 .pfr{background:linear-gradient(135deg,var(--c1),var(--c2))}
+/* 영웅~: 빛이 한 번씩 지나가요 */
+.pf.g2 .pfr::after,.pf.g3 .pfr::after{content:"";position:absolute;inset:-40%;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.8) 50%,transparent 58%);animation:pfsh 3s linear infinite}
+@keyframes pfsh{0%{transform:translateX(-70%)}60%,100%{transform:translateX(70%)}}
+/* 전설~: 숨 쉬듯 빛나고 반짝이가 깜빡여요 */
+.pf.g3,.pf.g4{animation:pfglow 2.2s ease-in-out infinite}
+@keyframes pfglow{0%,100%{filter:drop-shadow(0 0 2px var(--c1))}50%{filter:drop-shadow(0 0 8px var(--c2))}}
+.pf.g4{--c1:#ffb02e;--c2:#ff4fa3}
+.pf.g4 .pfr{background:#2a1f3d}
+.pf.g4 .pfr::before{content:"";position:absolute;left:-50%;top:-50%;width:200%;height:200%;background:conic-gradient(from 0deg,var(--cg));animation:pfspin 3.2s linear infinite}
+@keyframes pfspin{to{transform:rotate(360deg)}}
+.pf .pfa,.pf .pfb{position:absolute;width:calc(var(--d)*.3);height:calc(var(--d)*.3);background:var(--sc);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);pointer-events:none;z-index:2;animation:pftw 1.8s ease-in-out infinite}
+.pf .pfa{right:calc(var(--d)*-.16);top:calc(var(--d)*-.16)}
+.pf .pfb{left:calc(var(--d)*-.16);bottom:calc(var(--d)*.08);animation-delay:.9s;width:calc(var(--d)*.22);height:calc(var(--d)*.22)}
+@keyframes pftw{0%,100%{transform:scale(.3) rotate(0);opacity:.2}50%{transform:scale(1) rotate(45deg);opacity:1}}
+.pf.lim .pfa,.pf.lim .pfb{filter:drop-shadow(0 0 1px #2a1f3d)}
+/* 별: 프로필 아래쪽 테두리에 걸쳐 있어요 */
+.pfst{position:absolute;left:50%;bottom:calc(var(--d)*-.13);transform:translateX(-50%);display:flex;align-items:flex-end;justify-content:center;z-index:3;pointer-events:none;white-space:nowrap}
+.pfst .st{display:block;width:calc(var(--d)*.25);height:calc(var(--d)*.25);margin:0 calc(var(--d)*-.03);fill:#ffd23f;stroke:var(--ink);stroke-width:2.2;stroke-linejoin:round;filter:drop-shadow(0 1px 0 rgba(42,31,61,.45))}
+.pfst .st.p{fill:#a46bff;width:calc(var(--d)*.29);height:calc(var(--d)*.29);margin:0 calc(var(--d)*-.05)}
+.pfst .st.r{width:calc(var(--d)*.38);height:calc(var(--d)*.38);animation:pfrb 2.4s linear infinite,pfstw 1.6s ease-in-out infinite}
+@keyframes pfrb{0%,100%{fill:#ff5a6e}17%{fill:#ffb02e}34%{fill:#ffe14d}50%{fill:#4ddf8a}67%{fill:#4db8ff}84%{fill:#b36bff}}
+@keyframes pfstw{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+/* 순위표 같은 작은 곳: 별 하나와 단계 숫자만 */
+.pfst.mini{left:auto;right:calc(var(--d)*-.2);bottom:calc(var(--d)*-.2);transform:none}
+.pfst.mini .st,.pfst.mini .st.p,.pfst.mini .st.r{width:calc(var(--d)*.6);height:calc(var(--d)*.6);margin:0}
+.pfst.mini text{font-size:11px;font-weight:700;fill:#2a1f3d;stroke:none}
+.pfst .st.pop{animation:pfpop .7s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes pfpop{0%{transform:scale(0) rotate(-120deg)}70%{transform:scale(1.6) rotate(15deg)}100%{transform:scale(1) rotate(0)}}
+.pf.mini{--b:4px}
+.pf.sil .pfr{background:#cfc9e0;box-shadow:0 0 0 3px #8d86a5}
+.pf.sil{filter:none;animation:none}
+.pf.sil .pfa,.pf.sil .pfb{display:none}
+
+/* 허브 머리: 정사각 프로필 + 칭호/닉네임 */
+.me.pfme{padding:.35rem .8rem .5rem .45rem;gap:.55rem;border-radius:24px}
+.me.pfme .pf{margin:3px 3px 6px}
+.me.pfme #hAv{display:inline-flex;flex:none}
+
+/* 순위표 줄 */
+.row .pf{margin:2px 2px 4px}
+.row.me{overflow:visible}
+
+/* 도감: 테두리 탭 */
+.fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 10px;padding:4px 2px 6px}
+@media(min-width:520px){.fgrid{grid-template-columns:repeat(4,1fr)}}
+.ftile{position:relative;display:flex;flex-direction:column;align-items:center;gap:.35rem;min-width:0;background:var(--paper);border:4px solid var(--ink);border-radius:20px;padding:.8rem .3rem .5rem;box-shadow:0 5px 0 var(--ink);cursor:pointer;color:var(--ink);font-size:.88rem;line-height:1.15;text-align:center;font-family:inherit}
+.ftile:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+.ftile.on{background:#fff3b0}
+.ftile .fn{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ftile .tag{position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:var(--mint);border:3px solid var(--ink);border-radius:999px;font-size:.72rem;padding:0 .5em;white-space:nowrap}
+.ftile.lk{background:#ece9f5}
+.ftile.lk .pf{filter:grayscale(1) brightness(1.08);opacity:.6;animation:none}
+.ftile.lk .pf *{animation:none!important}
+.ftile.lk .fn{opacity:.6}
+.ftile .lkb{position:absolute;right:6px;top:6px;width:22px;height:22px;border-radius:50%;background:var(--paper);border:3px solid var(--ink);display:grid;place-items:center}
+.ftile .lkb svg{width:11px;height:11px}
+.ftile .nw{position:absolute;left:-5px;top:-7px;background:#ff5a6e;color:#fff;border:3px solid var(--ink);border-radius:999px;font-size:.62rem;line-height:1.2;padding:0 .4em}
+/* 도감: 아바타 타일의 별 / 합성 알림 */
+.atile .mgb{position:absolute;left:-5px;top:-7px;background:var(--mint);border:3px solid var(--ink);border-radius:999px;font-size:.66rem;line-height:1.2;padding:0 .4em;z-index:3}
+/* 합성 시트 */
+.mgbox{width:100%;display:flex;flex-direction:column;align-items:center;gap:.4rem;background:#f4f0ff;border:3px solid var(--ink);border-radius:16px;padding:.55rem .7rem}
+.mgbox .mgt{font-size:1rem;line-height:1.35}
+.mgbox .pgb{height:12px}
+.mgbox .btn{width:100%}
+.mgbox .btn.no{opacity:.55;box-shadow:0 2px 0 var(--ink)}
+.mgbox .mgh{font-size:.85rem;opacity:.75;margin:0}
+.pfw{position:relative;display:inline-block;padding:0 0 .5rem}
+.frsh .pfw{margin:.3rem 0 .2rem}
+.dsc.pgb.sm{max-width:240px}
+@media(prefers-reduced-motion:reduce){.pf,.pf *,.pfst .st{animation:none!important}}
+</style>
+<style>
+.dsub .chip{position:relative}
+.dsub .chip .fdd,.shtabs .chip .fdd{position:absolute;right:-3px;top:-6px;width:13px;height:13px;background:#ff5a6e;border:2px solid var(--ink);border-radius:50%;display:block}
+</style>
 <div id="app"></div><script>
 (()=>{
 'use strict';
@@ -598,7 +680,7 @@ const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 
 /* ---------- 저장소 ---------- */
 const KEY='ppworld.v2';
-const DEF=()=>({nick:'',av:'cat',owned:['cat'],pts:0,earned:0,sound:true,best:{},plays:{},total:0,days:[],recs:0,buys:0,st:{},ach:{},key:'',reg:false,sent:{},avs:'',dp:{d:'',g:{}},pq:[],rc:'',rcSeen:false,bkAt:0,bkDirty:false,dc:{d:'',n:0},wchk:'',sseen:'',vib:true,nver:'',tl:{},tnew:[],title:'',tts:'',dcn:0,shr:0,wk1:0,wk3:0,rs:{},tk:{g:0,s:0},pt:{gl:0,gm:0,sl:0},cp:{},gn:0,gh:[],conv:0,ld:'',dcd:[],dxs:''});
+const DEF=()=>({nick:'',av:'cat',owned:['cat'],pts:0,earned:0,sound:true,best:{},plays:{},total:0,days:[],recs:0,buys:0,st:{},ach:{},key:'',reg:false,sent:{},avs:'',dp:{d:'',g:{}},pq:[],rc:'',rcSeen:false,bkAt:0,bkDirty:false,dc:{d:'',n:0},wchk:'',sseen:'',vib:true,nver:'',tl:{},tnew:[],title:'',tts:'',dcn:0,shr:0,wk1:0,wk3:0,rs:{},tk:{g:0,s:0},pt:{gl:0,gm:0,sl:0},cp:{},gn:0,gh:[],conv:0,ld:'',dcd:[],dxs:'',sr:{},fr:{},frame:'',fnew:[],fsg:''});
 let store=DEF();
 try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&typeof o==='object')store=Object.assign(DEF(),o)}}catch(e){}
 if(!Array.isArray(store.owned)||!store.owned.includes('cat'))store.owned=['cat'].concat(Array.isArray(store.owned)?store.owned:[]);
@@ -689,16 +771,16 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 /* 게임별 순위표: 한 사람당 한 줄(최고 기록). AI 라이벌 7명 + 진짜 플레이어 + 나 */
 function board(g){
   const rows=RIVALS.map(r=>({n:r.n,k:r.k,s:rivalScore(r,g),me:false,ai:true}));
-  for(const r of (NET.boards[g.id]||[]))if(r.n!==store.nick)rows.push({n:r.n,k:r.k,t:r.t,s:r.s,me:false});
-  if(best(g.id)>0)rows.push({n:store.nick,k:store.av,t:(window.PP.curTitle?window.PP.curTitle():''),s:best(g.id),me:true});
+  for(const r of (NET.boards[g.id]||[]))if(r.n!==store.nick)rows.push({n:r.n,k:r.k,t:r.t,f:r.f,r:r.r,s:r.s,me:false});
+  if(best(g.id)>0){const m=window.PP.pfMine?window.PP.pfMine():{};rows.push({n:store.nick,k:store.av,t:(window.PP.curTitle?window.PP.curTitle():''),f:m.fr,r:m.sr,s:best(g.id),me:true})}
   rows.sort((a,b)=>b.s-a.s);return rows;
 }
 const rankOf=(g,s)=>1+RIVALS.filter(r=>rivalScore(r,g)>s).length+(NET.boards[g.id]||[]).filter(r=>r.n!==store.nick&&r.s>s).length;
 const pts=(g,s)=>Math.round(Math.min(2.5,s/g.par)*100);
 function overall(games){
   const rows=RIVALS.map(r=>({n:r.n,k:r.k,s:games.reduce((a,g)=>a+pts(g,rivalScore(r,g)),0),me:false,ai:true}));
-  for(const r of NET.overall)if(r.n!==store.nick)rows.push({n:r.n,k:r.k,t:r.t,s:r.s,me:false});
-  rows.push({n:store.nick,k:store.av,t:(window.PP.curTitle?window.PP.curTitle():''),s:games.reduce((a,g)=>a+pts(g,best(g.id)),0),me:true});
+  for(const r of NET.overall)if(r.n!==store.nick)rows.push({n:r.n,k:r.k,t:r.t,f:r.f,r:r.r,s:r.s,me:false});
+  {const m=window.PP.pfMine?window.PP.pfMine():{};rows.push({n:store.nick,k:store.av,t:(window.PP.curTitle?window.PP.curTitle():''),f:m.fr,r:m.sr,s:games.reduce((a,g)=>a+pts(g,best(g.id)),0),me:true})}
   rows.sort((a,b)=>b.s-a.s);return rows;
 }
 
@@ -3039,8 +3121,11 @@ function rollGrade(kind,minG){
 function pullOne(kind,minG){
   const gi=rollGrade(kind,minG),list=pool(kind,gi),a=list[Math.floor(rnd()*list.length)];
   const isNew=!store.owned.includes(a.id);
-  if(isNew)store.owned.push(a.id);else store.cp[a.id]=Math.min(999,(store.cp[a.id]||0)+1);
-  return{id:a.id,gi,r:rarityOf(kind,gi),isNew,copies:store.cp[a.id]||0};
+  let refund=0;
+  if(isNew)store.owned.push(a.id);
+  else if(P.stars&&P.stars.full(a.id)){refund=P.stars.refund(a.id);store.pts+=refund}  /* 별을 끝까지 올릴 만큼 여분이 있으면 포인트로 돌려줘요 */
+  else store.cp[a.id]=Math.min(999,(store.cp[a.id]||0)+1);
+  return{id:a.id,gi,r:rarityOf(kind,gi),isNew,copies:store.cp[a.id]||0,refund};
 }
 
 /* 뽑기 실행. 성공하면 {ok:1,res:[...],paid:{t,p},kind}, 실패하면 {err} */
@@ -3106,6 +3191,173 @@ P.gacha={CFG,pool,rarityOf,tickets,pity,cost,can,open,pull,daily,convert,oddsTab
 P.gachaDaily=daily;
 fix();
 })();
+/* 별(합성) · 프로필 테두리: 계산 · 획득 판정 · 프로필 모양(정사각 틀) 만들기
+   - 별: 같은 아바타가 또 나오면 '여분'으로 쌓이고, 여분을 모아 합성하면 별이 올라가요
+       별 단계 0~11:  1~5단계 노랑별 ×단계 → 6~10단계 보라별 ×(단계-5) → 11단계 무지개별
+       다음 단계까지 여분: 0~4단계 1개 · 5~9단계 2개 · 10단계 3개 (끝까지 모두 18개)
+   - 테두리: 구매할 수 없고 업적(조건)을 채우면 저절로 얻어요 (store.fr 에 얻은 시각, store.frame 에 장착한 것)
+   - 테두리를 늘리거나 조건을 바꾸려면 아래 FR 표만 고치면 돼요 */
+(()=>{
+'use strict';
+const P=window.PP,{store,save}=P;
+if(!store.sr||typeof store.sr!=='object')store.sr={};
+if(!store.fr||typeof store.fr!=='object')store.fr={};
+if(!Array.isArray(store.fnew))store.fnew=[];
+if(!store.cp||typeof store.cp!=='object')store.cp={};
+
+/* ---------- 별 ---------- */
+const MAXLV=11;
+const costAt=L=>L<5?1:L<10?2:3;
+const lv=id=>Math.max(0,Math.min(MAXLV,store.sr[id]|0));
+const copies=id=>store.cp[id]|0;
+const nextCost=id=>lv(id)>=MAXLV?0:costAt(lv(id));
+/* 끝(무지개별)까지 남은 여분 개수 */
+const need=id=>{let n=0;for(let L=lv(id);L<MAXLV;L++)n+=costAt(L);return n};
+const canMerge=id=>P.owns(id)&&lv(id)<MAXLV&&copies(id)>=nextCost(id);
+/* 지금 가진 여분으로 끝까지 합성할 수 있으면 더 나온 같은 친구는 포인트로 바꿔 줘요 */
+const full=id=>copies(id)>=need(id);
+const REF=[20,50,150,400,1000],REFL={1:60,2:150,3:400};
+const refund=id=>{const a=P.AV_MAP[id];if(!a)return 20;return a.season?(REFL[a.gr]||60):(REF[a.tier]||20)};
+const starTotal=()=>Object.keys(store.sr).reduce((n,id)=>n+(P.owns(id)?lv(id):0),0);
+const maxN=()=>Object.keys(store.sr).filter(id=>P.owns(id)&&lv(id)>=MAXLV).length;
+function merge(id){
+  if(!canMerge(id))return false;
+  const c=nextCost(id);
+  store.cp[id]=copies(id)-c;if(store.cp[id]<=0)delete store.cp[id];
+  store.sr[id]=lv(id)+1;
+  save();
+  if(P.checkTitles)P.checkTitles();
+  if(id===store.av&&P.netTick)P.netTick();
+  if(P.refreshDot)P.refreshDot();
+  return true;
+}
+/* 이 단계에서 보이는 별: 종류(y 노랑 · p 보라 · r 무지개)와 개수 */
+const starOf=L=>L>=MAXLV?['r',1]:L>=6?['p',L-5]:L>=1?['y',L]:['',0];
+const STAR='<path d="M12 2.4l2.9 6.1 6.7.9-4.9 4.6 1.2 6.7L12 17.4l-5.9 3.3 1.2-6.7-4.9-4.6 6.7-.9z"/>';
+const star=(k,txt)=>`<svg class="st ${k}" viewBox="0 0 24 24" aria-hidden="true">${STAR}${txt!=null?`<text x="12" y="15.6" text-anchor="middle">${txt}</text>`:''}</svg>`;
+/* 별 줄(프로필 아래쪽에 걸쳐요). mini 는 별 하나에 개수만 적어요 */
+function starsHTML(L,mini){
+  const [k,n]=starOf(L);if(!k)return'';
+  if(mini)return `<span class="pfst mini" title="별 ${L}단계">${star(k,k==='r'?'':n)}</span>`;
+  return `<span class="pfst k${k}" title="별 ${L}단계">${star(k).repeat(n)}</span>`;
+}
+
+/* ---------- 테두리 ---------- */
+const cnt=(cur,goal,label)=>[cur,goal,label];
+const dayN=()=>new Set(store.days||[]).size;
+const achN=()=>Object.keys(store.ach||{}).length;
+const ttN=()=>Object.keys(store.tl||{}).length;
+let CC=null;
+const ctx=()=>CC||(CC=P.achCtx());
+/* 연말연시 한정 기간 */
+const SS=()=>P.SEASONS.xmas;
+const inP=d=>typeof d==='string'&&d>=SS().from&&d<=SS().to;
+const pDays=()=>new Set((store.days||[]).filter(inP)).size;
+const pCh=()=>new Set((store.dcd||[]).filter(inP)).size;
+const nyDays=()=>{const y=SS().to.slice(0,4);return new Set((store.days||[]).filter(d=>d>=y+'-01-01'&&d<=y+'-01-03')).size};
+const ltdAll=()=>P.AVATARS.filter(a=>a.season).length;
+const ltdOwn=()=>P.AVATARS.filter(a=>a.season&&store.owned.includes(a.id)).length;
+const limOpen=()=>P.kstDay()<=SS().to;
+const mn=Math.min;
+
+/* c: 테두리 색(1~2개), cg: 신화 테두리가 도는 색, sp: 반짝이 색 */
+const FR=[
+  /* 일반: 한 가지 색 */
+  {id:'sprout',g:0,name:'새싹 테두리',desc:'3일 플레이하기 (연속 아니어도 돼요)',c:['#6fe3a0'],prog:()=>cnt(dayN(),3)},
+  {id:'ach5',g:0,name:'첫 훈장 테두리',desc:'업적 5개 달성하기',c:['#ffd23f'],prog:()=>cnt(achN(),5)},
+  {id:'dex8',g:0,name:'친구 모으기 테두리',desc:'아바타 8종 모으기',c:['#ff9ec7'],prog:()=>cnt(store.owned.length,8)},
+  /* 희귀: 두 색이 섞여요 */
+  {id:'days10',g:1,name:'단골 테두리',desc:'10일 플레이하기',c:['#5ec8ff','#4f7dff'],prog:()=>cnt(dayN(),10)},
+  {id:'ach12',g:1,name:'업적 수집가 테두리',desc:'업적 12개 달성하기',c:['#ffb36b','#ff6fa5'],prog:()=>cnt(achN(),12)},
+  {id:'star5',g:1,name:'반짝반짝 테두리',desc:'아바타 별을 모두 합쳐 5단계 만들기',c:['#ffe66b','#ffb020'],prog:()=>cnt(starTotal(),5)},
+  /* 영웅: 빛이 지나가요 */
+  {id:'days30',g:2,name:'한 달 단골 테두리',desc:'30일 플레이하기',c:['#b88cff','#7b5cff'],prog:()=>cnt(dayN(),30)},
+  {id:'str14',g:2,name:'개근 테두리',desc:'14일 연속으로 플레이하기',c:['#3ddc97','#1fa5a0'],prog:()=>cnt(P.ctxStreak?P.ctxStreak():ctx().streak,14)},
+  {id:'tt30',g:2,name:'칭호 수집가 테두리',desc:'칭호 30개 모으기',c:['#ff8fb8','#e0457b'],prog:()=>cnt(ttN(),30)},
+  {id:'star20',g:2,name:'별 부자 테두리',desc:'아바타 별을 모두 합쳐 20단계 만들기',c:['#ffd23f','#ff8a3d'],prog:()=>cnt(starTotal(),20)},
+  /* 전설: 반짝이며 숨 쉬듯 빛나요 */
+  {id:'ach25',g:3,name:'업적 마스터 테두리',desc:'업적 25개 달성하기',c:['#ffb020','#ff5a6e'],sp:'#fff3b0',prog:()=>cnt(achN(),25)},
+  {id:'dex22',g:3,name:'도감 대장 테두리',desc:'아바타 22종 모으기',c:['#4fe0d0','#4f8bff'],sp:'#e8fffb',prog:()=>cnt(store.owned.length,22)},
+  {id:'max1',g:3,name:'무지갯빛 첫 별 테두리',desc:'아바타 하나를 무지개별(11단계)까지 합성하기',c:['#ff7ab8','#ffd23f'],sp:'#fff',prog:()=>cnt(maxN(),1)},
+  /* 신화: 무지갯빛이 빙글빙글 돌아요 */
+  {id:'ov1',g:4,name:'종합 1등 테두리',desc:'종합 순위 1위 하기',cg:'#ffd23f,#ff8a3d,#ff4fa3,#ffe66b,#ffd23f',sp:'#fff6c4',prog:()=>cnt(store.total>0&&ctx().ov===1?1:0,1)},
+  {id:'tt80',g:4,name:'칭호 박사 테두리',desc:'칭호 80개 모으기',cg:'#5ef0e6,#6fb6ff,#b88cff,#ff9ee0,#5ef0e6',sp:'#f0fbff',prog:()=>cnt(ttN(),80)},
+  {id:'max5',g:4,name:'무지개 정원 테두리',desc:'무지개별(11단계) 아바타 5개 만들기',sp:'#fff',prog:()=>cnt(maxN(),5)},
+  /* 연말연시 한정: 기간 안에 조건을 채워야 얻어요 (얻은 뒤에는 계속 써요) */
+  {id:'snow',g:2,lim:1,name:'눈꽃 테두리',desc:'연말연시 기간에 7일 플레이하고 오늘의 도전을 3번 성공하기',c:['#eaf7ff','#8fd0ff'],sp:'#ffffff',
+    prog:()=>cnt(mn(pDays(),7)+mn(pCh(),3),10,`플레이 ${mn(pDays(),7)}/7일 · 오늘의 도전 ${mn(pCh(),3)}/3번`)},
+  {id:'orn',g:3,lim:1,name:'오너먼트 테두리',desc:'연말연시 기간에 한정 아바타 6종 모으고 14일 플레이하기',c:['#e63946','#2fa66a'],sp:'#ffe27a',
+    prog:()=>cnt(mn(ltdOwn(),6)+mn(pDays(),14),20,`한정 친구 ${mn(ltdOwn(),6)}/6종 · 플레이 ${mn(pDays(),14)}/14일`)},
+  {id:'fw',g:3,lim:1,name:'새해 불꽃놀이 테두리',desc:'새해 첫 3일(1월 1~3일) 중 2일 플레이하고 오늘의 도전을 1번 성공하기',c:['#3b2f8f','#ff5a6e'],sp:'#ffe14d',
+    prog:()=>cnt(mn(nyDays(),2)+mn(pCh(),1),3,`1월 1~3일 플레이 ${mn(nyDays(),2)}/2일 · 오늘의 도전 ${mn(pCh(),1)}/1번`)},
+  {id:'aur',g:4,lim:1,name:'오로라 테두리',desc:'연말연시 기간에 한정 아바타를 모두 모으고 20일 플레이하기',cg:'#7ef0c8,#5aa8ff,#b88cff,#ff9ee0,#7ef0c8',sp:'#e8fff7',
+    prog:()=>{const n=ltdAll();return cnt(mn(ltdOwn(),n)+mn(pDays(),20),n+20,`한정 친구 ${mn(ltdOwn(),n)}/${n}종 · 플레이 ${mn(pDays(),20)}/20일`)}}
+];
+const FMAP={};FR.forEach(f=>{FMAP[f.id]=f});
+const byId=id=>FMAP[id]||null;
+const has=id=>!!store.fr[id];
+/* 장착한 테두리 (얻은 것만, 없으면 '' = 기본 테두리) */
+const cur=()=>store.frame&&has(store.frame)?store.frame:'';
+const queue=[];
+
+function check(){
+  if(!P.GAMES.length)return[];
+  CC=null;
+  const out=[];
+  FR.forEach(f=>{
+    if(store.fr[f.id])return;
+    if(f.lim&&!limOpen())return;
+    let r;try{r=f.prog()}catch(e){return}
+    if(r[0]>=r[1]&&r[1]>0){store.fr[f.id]=Date.now();store.fnew.push(f.id);out.push(f);queue.push(f)}
+  });
+  CC=null;
+  if(out.length){save();if(P.netTick)P.netTick()}
+  return out;
+}
+const progress=f=>{CC=null;const r=f.prog();CC=null;return{cur:Math.min(r[0],r[1]),goal:r[1],label:r[2]||''}};
+function setFrame(id){
+  if(id&&!has(id))return false;
+  store.frame=id||'';save();
+  if(P.netTick)P.netTick();
+  return true;
+}
+const hasNew=()=>store.fnew.length>0;
+function markSeen(){if(store.fnew.length){store.fnew=[];save()}}
+const takeNew=()=>queue.splice(0);
+
+/* ---------- 프로필 모양 ----------
+   o = {av, fr, sr}  (아바타 · 테두리 · 별 단계), opt = {s: 그림 크기(px), anim, mini, cls} */
+function pf(o,opt={}){
+  const s=opt.s||40,id=P.AV_MAP[o.av]?o.av:'cat',a=P.AV_MAP[id],f=byId(o.fr);
+  let st=`--s:${s}px;--tc:${P.TIERS[a.tier].col}`;
+  if(f){
+    if(f.c){st+=`;--c1:${f.c[0]};--c2:${f.c[1]||f.c[0]}`}
+    if(f.cg)st+=`;--cg:${f.cg}`;
+    if(f.sp)st+=`;--sc:${f.sp}`;
+  }
+  const fx=f&&(f.g>=3||f.lim)?'<i class="pfa"></i><i class="pfb"></i>':'';
+  return `<span class="pf${f?' g'+f.g+(f.lim?' lim':''):' basic'}${opt.mini?' mini':''}${opt.cls?' '+opt.cls:''}" style="${st}"><i class="pfr"></i><span class="pfin">${P.avatarSVG(id,'happy',s,{anim:!!opt.anim})}</span>${fx}${starsHTML(o.sr|0,opt.mini)}</span>`;
+}
+/* 내 프로필 / 순위표에서 받은 한 줄(av=k, 테두리=f, 별=r) */
+const mine=()=>({av:store.av,fr:cur(),sr:lv(store.av)});
+const pfMe=opt=>pf(mine(),opt);
+const pfRow=(r,opt)=>pf({av:r.k,fr:r.f,sr:r.r},opt);
+
+/* 칭호 확인(checkTitles)이 불릴 때 테두리도 같이 확인해요 */
+const _ct=P.checkTitles;
+P.checkTitles=function(){const r=_ct?_ct.apply(this,arguments):[];try{check()}catch(e){}return r};
+/* 새 테두리 알림: 칭호 알림 뒤에 이어서 띄워요 */
+const _an=P.announceTitles;
+P.announceTitles=function(){
+  const q=takeNew(),had=store.tnew&&store.tnew.length;
+  if(_an)_an.apply(this,arguments);
+  if(q.length)setTimeout(()=>{P.sfx('win');P.toast('새 테두리! «'+q[0].name+'»'+(q.length>1?' 외 '+(q.length-1)+'개':''));if(P.refreshDot)P.refreshDot()},had?2300:0);
+};
+
+Object.assign(P,{FRAMES:FR,frameById:byId,frameHas:has,curFrame:cur,setFrame,frameProg:progress,frameHasNew:hasNew,frameSeen:markSeen,takeNewFrames:takeNew,checkFrames:check,
+  stars:{MAX:MAXLV,lv,cost:nextCost,need,canMerge,merge,full,refund,total:starTotal,maxN,copies,of:starOf},
+  starHTML:starsHTML,pf,pfMe,pfRow,pfMine:mine});
+})();
 /* 업데이트 공지: 허브에 들어오면 새 버전이 있을 때 한 번만 보여줘요.
    ★ 업데이트할 때마다 NOTES 맨 위에 새 항목을 추가해 주세요 (v 는 날짜, 이전 항목은 지우지 않고 그대로 둬요)
    - items: 주요 변경 (태그: 신규 / 이벤트 / 개선 / 수정)  - more: 그 밖의 변경 (짧게)  - cta: 바로가기 버튼 (선택) */
@@ -3113,6 +3365,18 @@ fix();
 'use strict';
 const P=window.PP,{store,save,$}=P;
 const NOTES=[
+ {v:'2026-12-24.2',date:'2026.12.24',title:'별 합치기 · 테두리 업데이트',cta:{label:'도감 구경하기',go:'shop'},
+  items:[
+   {t:'신규',x:'별 합치기! 같은 친구가 또 나오면 여분이 쌓여요. 도감에서 친구를 눌러 합성하면 노랑별 → 보라별 → 무지개별로 키울 수 있어요.'},
+   {t:'신규',x:'프로필이 정사각 테두리로 바뀌었어요. 별은 테두리 아래에 붙고, 순위표에서도 다른 사람의 테두리와 별이 보여요.'},
+   {t:'신규',x:'프로필 테두리 오픈! 살 수는 없고 업적을 이루면 얻어요. 등급이 높을수록 더 화려하게 빛나요. 도감의 ‘테두리’ 탭에서 바꿔 껴요.'},
+   {t:'이벤트',x:'연말연시 한정 테두리 4종 (눈꽃 · 오너먼트 · 새해 불꽃놀이 · 오로라)! 1월 31일까지 조건을 채워야 얻을 수 있어요.'},
+   {t:'개선',x:'별을 끝까지 올린 친구가 또 나오면 여분 대신 포인트로 바꿔 드려요.'}
+  ],
+  more:[
+   '별은 끝까지 올리는 데 같은 친구가 모두 18개 필요해요',
+   '테두리 조건은 도감에서 눌러 보면 진행 상황이 나와요'
+  ]},
  {v:'2026-12-24',date:'2026.12.24',title:'12월 24일 업데이트',cta:{label:'뽑기 하러 가기',go:'shop'},
   items:[
    {t:'신규',x:'상점이 뽑기로 바뀌었어요! 가챠 기계를 돌려 캡슐에서 아바타를 만나요. 10연 뽑기, 천장, 확률표가 있어요.'},
@@ -3455,7 +3719,7 @@ function build(){
   </section>
   <section id="s-hub" class="screen" hidden>
     <header class="hubhead"><div class="wrap">
-      <button class="me" id="hMe" aria-label="내 프로필 열기"><span id="hAv"></span><span class="tx"><span class="ttl" id="hTt"></span><span class="nm" id="hNm"></span></span><i class="dot" id="hDot" hidden></i></button>
+      <button class="me pfme" id="hMe" aria-label="내 프로필 열기"><span id="hAv"></span><span class="tx"><span class="ttl" id="hTt"></span><span class="nm" id="hNm"></span></span><i class="dot" id="hDot" hidden></i></button>
       <button class="btn sm pink" id="bRank">순위</button><button class="btn sm grape" id="bShop">뽑기<i class="dot" id="sDot" hidden></i></button>
       <button class="ibtn" id="bSnd" aria-label="소리 켜고 끄기"></button>
     </div></header>
@@ -3514,7 +3778,7 @@ P.refreshDot=refreshDot;
 let hubTab='all';
 function renderHub(){
   P.checkAch();
-  $('#hAv').innerHTML=frame(store.av,38,'happy',true);
+  $('#hAv').innerHTML=P.pfMe({s:40,anim:true});
   $('#hTt').innerHTML=P.badge(P.curTitle());
   $('#hNm').textContent=store.nick;
   sndIcon();refreshDot();
@@ -3622,11 +3886,13 @@ P.setResultHandler((g,score,playSec)=>{
   const half=b.half?`<p class="hint" style="margin:.2rem 0 0">이 게임을 오늘 많이 해서 기본 보상이 절반이에요</p>`:'';
   const nt=P.takeNewTitles?P.takeNewTitles():[];
   const ttl=nt.length?`<div class="achn">새 칭호 획득! ${nt.map(t=>P.badge(t.id)).join(' ')}<br><small>프로필의 ‘칭호’ 탭에서 바꿔 끼울 수 있어요</small></div>`:'';
+  const nf=P.takeNewFrames?P.takeNewFrames():[];
+  const frn=nf.length?`<div class="achn">새 테두리 획득! ${nf.map(f=>'«'+P.esc(f.name)+'»').join(', ')}<br><small>뽑기 화면의 ‘도감 → 테두리’에서 바꿔 끼울 수 있어요</small></div>`:'';
   const tkn=b.tk&&P.gacha&&P.gacha.limOn()?`<div class="achn">한정 뽑기권 +1장!<br><small>뽑기 화면의 ‘한정 뽑기’에서 써요 · ${P.gacha.limLeft()}일 남음</small></div>`:'';
   const ach=R.newly.length?`<div class="achn">업적 달성! ${R.newly.map(a=>a.hid?'숨은 업적 «'+a.name+'»':'«'+a.name+'»').join(', ')}<br><small>프로필에서 보상을 받을 수 있어요</small></div>`:'';
   const badge=R.isNew?`<div class="nrb"><i class="rays"></i><span class="nrt">신기록!</span><svg class="tw t1" viewBox="-10 -10 20 20"><path d="M0-9Q0 0 9 0Q0 0 0 9Q0 0-9 0Q0 0 0-9Z" fill="#fff" stroke="#2a1f3d" stroke-width="1.2"/></svg><svg class="tw t2" viewBox="-10 -10 20 20"><path d="M0-9Q0 0 9 0Q0 0 0 9Q0 0-9 0Q0 0 0-9Z" fill="#ffd23f" stroke="#2a1f3d" stroke-width="1.2"/></svg><svg class="tw t3" viewBox="-10 -10 20 20"><path d="M0-9Q0 0 9 0Q0 0 0 9Q0 0-9 0Q0 0 0-9Z" fill="#fff" stroke="#2a1f3d" stroke-width="1.2"/></svg></div>`:'';
   const r=$('#s-result');
-  r.innerHTML=`<div class="sheet res">${badge}${frame(store.av,76,mood,true,'bigav')}<h2>${g.name}</h2><div class="score-big" id="rsc">0</div><p>이 점수는 라이벌 중에서 <b>${rk}위</b></p><p style="font-size:1rem">${msg}</p>${nx}${brk}${half}${ach}${ttl}${tkn}<div class="btns"><button class="btn mint big" id="rAgain">다시 하기</button></div><div class="btns" style="gap:.5rem;flex-wrap:nowrap"><button class="btn sm white" id="rHub">게임 목록</button><button class="btn sm pink" id="rRank">순위 보기</button><button class="btn sm grape" id="rShare">공유</button></div></div>`;
+  r.innerHTML=`<div class="sheet res">${badge}${P.pfMe({s:76,anim:true,cls:'bigav'})}<h2>${g.name}</h2><div class="score-big" id="rsc">0</div><p>이 점수는 라이벌 중에서 <b>${rk}위</b></p><p style="font-size:1rem">${msg}</p>${nx}${brk}${half}${ach}${ttl}${frn}${tkn}<div class="btns"><button class="btn mint big" id="rAgain">다시 하기</button></div><div class="btns" style="gap:.5rem;flex-wrap:nowrap"><button class="btn sm white" id="rHub">게임 목록</button><button class="btn sm pink" id="rRank">순위 보기</button><button class="btn sm grape" id="rShare">공유</button></div></div>`;
   let t0=performance.now();const dur=Math.min(1200,300+score*2);
   const cnt=n=>{const k=Math.min(1,(n-t0)/dur);$('#rsc')&&($('#rsc').textContent=fmt(score*(1-Math.pow(1-k,3))));if(k<1&&curScreen==='result')requestAnimationFrame(cnt)};
   requestAnimationFrame(cnt);
@@ -3664,7 +3930,7 @@ P.setResultHandler((g,score,playSec)=>{
 let rankTab='all',rankPer='all';
 const PERS=[['all','누적'],['wk','주간'],['mo','월간'],['day','오늘의 도전']];
 const AIB=`<i style="font-style:normal;font-size:.6rem;background:#e7defc;border:2px solid ${INK};border-radius:6px;padding:0 .25rem;margin-left:.3rem;vertical-align:middle">AI</i>`;
-function rowHTML(r,i,unit){return `<div class="row${r.me?' me':''}"><span class="no">${i+1}</span>${avSVG(P.AV_MAP[r.k]?r.k:'cat','happy',40)}<span class="nm">${r.t&&!r.ai?P.badge(r.t):''}<span class="nn">${P.esc(r.n)}</span>${r.ai&&P.NET.on?AIB:''}</span><span class="vv">${fmt(r.s)}${unit}</span></div>`}
+function rowHTML(r,i,unit){return `<div class="row${r.me?' me':''}"><span class="no">${i+1}</span>${P.pfRow(r.ai?{k:r.k}:r,{s:34,mini:true})}<span class="nm">${r.t&&!r.ai?P.badge(r.t):''}<span class="nn">${P.esc(r.n)}</span>${r.ai&&P.NET.on?AIB:''}</span><span class="vv">${fmt(r.s)}${unit}</span></div>`}
 const leftTxt=ms=>{const m=Math.max(0,Math.floor(ms/60000)),d=Math.floor(m/1440),h=Math.floor(m%1440/60);return d>0?d+'일 '+h+'시간':h+'시간 '+(m%60)+'분'};
 function renderRank(tab){
   rankTab=tab;
@@ -3674,7 +3940,7 @@ function renderRank(tab){
   $('#rTabs').innerHTML=`<button class="chip" aria-pressed="${tab==='all'}" data-t="all">종합</button>`+P.GAMES.map(g=>`<button class="chip" aria-pressed="${tab===g.id}" data-t="${g.id}">${g.name}</button>`).join('');
   const sel=$('#rTabs [aria-pressed=true]');if(sel)sel.scrollIntoView({inline:'center',block:'nearest'});
   let rows,unit='',g=null,head='',note='';
-  const mine=r=>({n:r.n,k:r.k,t:r.n===store.nick?P.curTitle():r.t,s:r.s,me:r.n===store.nick});
+  const mine=r=>{const me=r.n===store.nick,m=P.pfMine();return{n:r.n,k:me?m.av:r.k,t:me?P.curTitle():r.t,f:me?m.fr:r.f,r:me?m.sr:r.r,s:r.s,me}};
   if(day){
     g=P.GAMES.find(x=>x.id===(W?W.ch:P.challengeId()));
     rows=((W&&W.dboard)||[]).map(mine);
@@ -3767,12 +4033,12 @@ P.profTab='av';
 function myRank(){const o=P.overall(P.GAMES);return o.findIndex(r=>r.me)+1}
 function renderCard(){
   const a=P.AV_MAP[store.av],t=tier(store.av);
-  $('#pCard').innerHTML=`${frame(store.av,72,'happy',true)}<div class="tx"><span class="nm">${P.badge(P.curTitle())}${P.esc(store.nick)}</span><span><span class="tchip" style="--tc:${t.col}">${t.name}</span> <span style="font-size:.95rem">${a.name}</span></span><span class="sb">종합 ${store.total>0?myRank()+'위':'-위'} · <i class="coin">P</i> ${fmt(store.pts)}P</span></div>`;
+  $('#pCard').innerHTML=`${P.pfMe({s:72,anim:true})}<div class="tx"><span class="nm">${P.badge(P.curTitle())}${P.esc(store.nick)}</span><span><span class="tchip" style="--tc:${t.col}">${t.name}</span> <span style="font-size:.95rem">${a.name}</span></span><span class="sb">종합 ${store.total>0?myRank()+'위':'-위'} · <i class="coin">P</i> ${fmt(store.pts)}P</span></div>`;
 }
 function tabs(){$$('.ptab').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===P.profTab))}
 function renderAvatars(){
   const own=P.AVATARS.filter(a=>P.owns(a.id));
-  $('#pBody').innerHTML=`<p class="note" style="margin:0 0 12px">보유 ${own.length}/${P.AVATARS.filter(a=>!a.season||P.owns(a.id)).length} · 눌러서 바로 바꿀 수 있어요</p><div class="agrid">${own.map(a=>`<button class="atile${a.id===store.av?' on':''}" data-id="${a.id}" style="--tc:${P.TIERS[a.tier].col}">${a.id===store.av?'<span class="tag">장착중</span>':''}${frame(a.id,64,'happy',true)}<span class="an">${a.name}</span><span class="tchip" style="--tc:${P.TIERS[a.tier].col};font-size:.72rem">${P.TIERS[a.tier].name}</span></button>`).join('')}</div><div style="text-align:center;padding:4px 0 36px"><button class="btn mint" id="toShop">뽑기 하러 가기</button></div>`;
+  $('#pBody').innerHTML=`<p class="note" style="margin:0 0 12px">보유 ${own.length}/${P.AVATARS.filter(a=>!a.season||P.owns(a.id)).length} · 눌러서 바로 바꿀 수 있어요</p><div class="agrid">${own.map(a=>`<button class="atile${a.id===store.av?' on':''}" data-id="${a.id}" style="--tc:${P.TIERS[a.tier].col}">${a.id===store.av?'<span class="tag">장착중</span>':''}${P.pf({av:a.id,sr:P.stars.lv(a.id)},{s:56,anim:true})}<span class="an">${a.name}</span><span class="tchip" style="--tc:${P.TIERS[a.tier].col};font-size:.72rem">${P.TIERS[a.tier].name}</span></button>`).join('')}</div><div style="text-align:center;padding:4px 0 36px"><button class="btn mint" id="toShop">뽑기 하러 가기</button> <button class="btn white" id="toFrames">테두리 · 합성</button></div>`;
 }
 /* ---------- 칭호 ---------- */
 let ttF='all';
@@ -3890,6 +4156,7 @@ $('#pBody').addEventListener('click',e=>{
   const t=e.target.closest('.atile');
   if(t){P.equip(t.dataset.id);sfx('pop');renderProf();return}
   if(e.target.closest('#toShop')){sfx('click');P.go('shop');return}
+  if(e.target.closest('#toFrames')){sfx('click');P.shop.openDex('fr');return}
   if(e.target.closest('#rcCopy')){sfx('click');copyText(store.rc);return}
   const c=e.target.closest('[data-claim]');
   if(c){const n=P.claim(c.dataset.claim);if(n){sfx('coin');P.toast('+'+fmt(n)+'P 받았어요!')}renderProf();return}
@@ -3945,7 +4212,7 @@ function machineSVG(kind){
 /* ---------- 화면: 탭 · 기계 ---------- */
 function tabsHTML(){
   const lo=G.limOn(),left=G.limLeft();
-  return [['g','일반 뽑기',''],['s','한정 뽑기',lo?`<i class="dd">${dday(left)}</i>`:''],['d','도감','']]
+  return [['g','일반 뽑기',''],['s','한정 뽑기',lo?`<i class="dd">${dday(left)}</i>`:''],['d','도감',P.frameHasNew()&&tab!=='d'?'<i class="fdd"></i>':'']]
     .map(([k,n,x])=>`<button class="chip${k==='s'?' ltdc':''}" role="tab" aria-pressed="${tab===k}" data-t="${k}">${n}${x}</button>`).join('');
 }
 function lineupHTML(){
@@ -3972,10 +4239,11 @@ function stageHTML(kind){
 }
 
 /* ---------- 도감 ---------- */
+const LOCK='<svg viewBox="0 0 24 24" fill="none" stroke="#2a1f3d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" fill="#ffd23f"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 function avTile(a){
-  const own=P.owns(a.id),col=P.TIERS[a.tier].col,cp=store.cp[a.id]||0;
-  if(!own)return `<button class="atile sil" data-dx="${a.id}" style="--tc:${col}">${frame(a.id,64,'happy',false)}<span class="an">???</span></button>`;
-  return `<button class="atile${a.id===store.av?' on':''}" data-dx="${a.id}" style="--tc:${col}">${a.id===store.av?'<span class="tag">장착중</span>':''}${cp?`<span class="cx">×${cp+1}</span>`:''}${frame(a.id,64,'happy',true)}<span class="an">${a.name}</span></button>`;
+  const own=P.owns(a.id),col=P.TIERS[a.tier].col,cp=store.cp[a.id]||0,L=P.stars.lv(a.id);
+  if(!own)return `<button class="atile sil" data-dx="${a.id}" style="--tc:${col}">${P.pf({av:a.id,sr:0},{s:56,cls:'sil'})}<span class="an">???</span></button>`;
+  return `<button class="atile${a.id===store.av?' on':''}" data-dx="${a.id}" style="--tc:${col}">${a.id===store.av?'<span class="tag">장착중</span>':P.stars.canMerge(a.id)?'<span class="mgb">합성 가능</span>':''}${cp?`<span class="cx">여분 ${cp}</span>`:''}${P.pf({av:a.id,sr:L},{s:56,anim:true})}<span class="an">${a.name}</span></button>`;
 }
 function dexAv(){
   const D=G.dex(),own=D.perm[0]+D.ltd[0],tot=D.perm[1]+D.ltd[1],pct=Math.round(own/tot*100);
@@ -3998,9 +4266,26 @@ function dexTt(){
   });
   return h;
 }
+function frTile(f,nw){
+  const id=f?f.id:'',own=!f||P.frameHas(id),on=(P.curFrame()||'')===id;
+  return `<button class="ftile${on?' on':''}${own?'':' lk'}" data-fr="${id||'-'}">${on?'<span class="tag">장착중</span>':''}${nw&&nw.includes(id)?'<span class="nw">NEW</span>':''}${own?'':`<span class="lkb">${LOCK}</span>`}${P.pf({av:store.av,fr:id,sr:0},{s:50,anim:own})}<span class="fn">${f?esc(f.name.replace(' 테두리','')):'기본'}</span></button>`;
+}
+function dexFr(){
+  const nw=store.fnew.slice(),L=P.FRAMES,own=L.filter(f=>P.frameHas(f.id)).length+1;
+  let h=`<div class="dhead"><span class="t">모은 테두리</span><span class="pg"><i style="width:${Math.round(own/(L.length+1)*100)}%"></i></span><span class="pc2">${own}/${L.length+1}</span></div><p class="note" style="margin:4px 2px 0;font-size:.95rem;word-break:keep-all;text-align:center">살 수 없고, 업적을 이루면 얻어요!</p>`;
+  P.TGR.slice(0,5).forEach(g=>{
+    const l=L.filter(f=>!f.lim&&f.g===g.id);if(!l.length)return;
+    h+=`<div class="tierh"><span class="tchip" style="--tc:${g.col}">${g.name}</span><span class="pr">${l.filter(f=>P.frameHas(f.id)).length}/${l.length}</span></div><div class="fgrid">${(g.id===0?frTile(null,nw):'')+l.map(f=>frTile(f,nw)).join('')}</div>`;
+  });
+  const lt=L.filter(f=>f.lim);
+  h+=`<div class="tierh"><span class="tchip" style="--tc:${P.TIERS[5].col}">연말연시 한정</span><span class="pr">${lt.filter(f=>P.frameHas(f.id)).length}/${lt.length}${G.limOn()?'':' · 종료'}</span></div><div class="fgrid">${lt.map(f=>frTile(f,nw)).join('')}</div>`;
+  P.frameSeen();if(P.refreshDot)P.refreshDot();
+  return h;
+}
 function dexHTML(){
-  const D=G.dex(),L=P.titleList(),tn=L.filter(t=>P.titleHas(t.id)).length;
-  return `<div class="dsub"><button class="chip" aria-pressed="${dtab==='av'}" data-dt="av">아바타 ${D.perm[0]+D.ltd[0]}/${D.perm[1]+D.ltd[1]}</button><button class="chip" aria-pressed="${dtab==='tt'}" data-dt="tt">칭호 ${tn}/${L.length}</button></div>${dtab==='av'?dexAv():dexTt()}<div style="height:30px"></div>`;
+  const D=G.dex(),L=P.titleList(),tn=L.filter(t=>P.titleHas(t.id)).length,fn=P.FRAMES.filter(f=>P.frameHas(f.id)).length+1;
+  const fdot=P.frameHasNew()&&dtab!=='fr'?'<i class="fdd"></i>':'';
+  return `<div class="dsub"><button class="chip" aria-pressed="${dtab==='av'}" data-dt="av">아바타 ${D.perm[0]+D.ltd[0]}/${D.perm[1]+D.ltd[1]}</button><button class="chip" aria-pressed="${dtab==='tt'}" data-dt="tt">칭호 ${tn}/${L.length}</button><button class="chip" style="position:relative" aria-pressed="${dtab==='fr'}" data-dt="fr">테두리 ${fn}/${P.FRAMES.length+1}${fdot}</button></div>${dtab==='av'?dexAv():dtab==='tt'?dexTt():dexFr()}<div style="height:30px"></div>`;
 }
 
 /* ---------- 시트(작은 팝업) ---------- */
@@ -4029,13 +4314,49 @@ function histSheet(){
   const rows=L.map(h=>{const a=P.AV_MAP[h.id];if(!a)return'';return `<div class="hrow">${frame(h.id,30,'happy',false)}<span class="mid"><span>${esc(a.name)}</span><small>${ago(h.t)}</small></span><span class="tchip" style="--tc:${COL[h.r]||COL[0]}">${h.k==='s'?'한정 ':''}${RN[h.r]||''}</span></div>`}).join('');
   sheet(`<h2>뽑기 기록</h2>${rows?`<div class="hlist">${rows}</div><p class="hint" style="margin:0">최근 ${L.length}번까지만 보여요 · 지금까지 모두 ${fmt(store.gn||0)}번 뽑았어요</p>`:'<p class="hint">아직 뽑은 기록이 없어요</p>'}`,[['ghOk','닫기','mint']],'gt');
 }
-function avSheet(id){
+function avSheet(id,pop){
   const a=P.AV_MAP[id];if(!a)return;
   if(!P.owns(id)){sfx('click');P.toast('아직 못 만난 친구예요! 뽑기에서 만날 수 있어요');return}
-  sfx('click');
-  const cp=store.cp[id]||0,col=a.season?COL[a.gr]:P.TIERS[a.tier].col,nm=a.season?'한정 '+RN[a.gr]:RN[a.tier];
-  const m=sheet(`<span class="tchip" style="--tc:${col}">${nm}</span>${frame(id,110,'happy',true,'bigav')}<h2>${a.name}</h2><p class="dsc">${cp?`${cp+1}개 보유 · 여분 ${cp}개`:'1개 보유'}</p>`,
+  if(!pop)sfx('click');
+  const S=P.stars,L=S.lv(id),cp=store.cp[id]||0,cost=S.cost(id),can=S.canMerge(id),max=L>=S.MAX;
+  const col=a.season?COL[a.gr]:P.TIERS[a.tier].col,nm=a.season?'한정 '+RN[a.gr]:RN[a.tier];
+  const mg=max
+    ?`<div class="mgbox"><div class="mgt">별을 끝까지 올렸어요!</div><p class="mgh">이 친구가 또 나오면 포인트(+${S.refund(id)}P)로 바꿔 줘요</p></div>`
+    :`<div class="mgbox"><div class="mgt">별 ${L}단계 → ${L+1}단계${L===5?' (보라별!)':L===10?' (무지개별!)':''}<br>필요한 여분 <b>${cost}개</b> · 내 여분 <b>${cp}개</b></div><div class="dsc pgb"><i style="width:${Math.min(100,Math.round(cp/cost*100))}%"></i></div><button class="btn grape${can?'':' no'}" id="dxMg">합성하기</button><p class="mgh">같은 친구가 또 나오면 여분이 쌓여요</p></div>`;
+  const m=sheet(`<span class="tchip" style="--tc:${col}">${nm}</span><div class="pfw">${P.pf({av:id,fr:P.curFrame(),sr:L},{s:104,anim:true})}</div><h2>${a.name}</h2>${mg}`,
     store.av===id?[['dxOk','닫기','mint']]:[['dxOk','닫기','white'],['dxEq','장착하기','mint',mm=>{P.equip(id);sfx('good');mm.remove();P.toast(a.name+' 장착!');renderShop()}]]);
+  m.classList.add('avsh');
+  const b=m.querySelector('#dxMg');
+  if(b)b.onclick=()=>{
+    if(!S.canMerge(id)){sfx('bad');P.toast('여분이 '+Math.max(1,cost-cp)+'개 더 필요해요');return}
+    S.merge(id);
+    const nl=S.lv(id);
+    sfx(nl>=11?'myth':nl>=6?'epic':'rare');
+    m.remove();renderShop();
+    avSheet(id,true);
+    P.announceTitles&&setTimeout(P.announceTitles,900);
+  };
+  if(pop){
+    const last=m.querySelector('.pfst .st:last-child');if(last)last.classList.add('pop');
+    const host=m.querySelector('.pfw');if(host)burst(host,L>=11?4:L>=6?3:1,22,{sc:.32,y:'40%',star:true});
+  }
+  return m;
+}
+function frSheet(id){
+  const f=id&&id!=='-'?P.frameById(id):null;
+  if(id&&id!=='-'&&!f)return;
+  sfx('click');
+  const fid=f?f.id:'',own=!f||P.frameHas(fid),eq=(P.curFrame()||'')===fid;
+  const gcol=f?P.TGR[f.g].col:'#b9c2d6',gname=f?(f.lim?'한정 · ':'')+P.TGR[f.g].name:'기본';
+  let body;
+  if(!f)body='<p class="dsc">아바타 등급 색깔로 빛나는 기본 테두리예요</p>';
+  else if(own)body=`<p class="dsc">${esc(f.desc)}</p>`;
+  else{
+    const pr=P.frameProg(f),late=f.lim&&P.kstDay()>P.SEASONS.xmas.to;
+    body=`<p class="dsc">${esc(f.desc)}</p>${late?'<p class="hint" style="margin:0">연말연시 기간이 끝나서 이제 얻을 수 없어요</p>':`<div class="dsc pgb sm" style="width:100%"><i style="width:${Math.round(pr.cur/pr.goal*100)}%"></i></div><p class="hint" style="margin:0">${esc(pr.label||fmt(pr.cur)+' / '+fmt(pr.goal))}</p>`}`;
+  }
+  const m=sheet(`<span class="tchip" style="--tc:${gcol}">${gname}</span><div class="pfw">${P.pf({av:store.av,fr:fid,sr:P.stars.lv(store.av)},{s:96,anim:true})}</div><h2>${f?esc(f.name):'기본 테두리'}</h2>${body}`,
+    !own?[['dxOk','닫기','mint']]:eq?[['dxOk','장착중이에요','mint']]:[['dxOk','닫기','white'],['dxEq','장착하기','mint',mm=>{P.setFrame(fid);sfx('good');mm.remove();P.toast('테두리를 바꿨어요!');renderShop()}]],'frsh');
   return m;
 }
 function ttSheet(id){
@@ -4140,7 +4461,7 @@ function playPull(r){
     }
     await sleep(rr===4?1000:rr===3?700:500);
     const a=P.AV_MAP[it.id],grv=document.createElement('div');grv.className='grv';
-    grv.innerHTML=`<div class="gav" style="width:${S}px;height:${S}px">${P.avatarSVG(it.id,'happy',S,{anim:true})}</div><h2 class="gnm">${esc(a.name)}</h2><div class="gtags"><span class="tchip" style="--tc:${col}">${gname(kind,it.gi)}</span>${it.isNew?'<span class="gnew">NEW!</span>':''}</div>${it.isNew?'':`<p class="gdup">이미 있는 친구예요 · 여분 +1 (모두 ${it.copies+1}개)</p>`}`;
+    grv.innerHTML=`<div class="gav" style="width:${S}px;height:${S}px">${P.avatarSVG(it.id,'happy',S,{anim:true})}</div><h2 class="gnm">${esc(a.name)}</h2><div class="gtags"><span class="tchip" style="--tc:${col}">${gname(kind,it.gi)}</span>${it.isNew?'<span class="gnew">NEW!</span>':''}</div>${it.isNew?'':it.refund?`<p class="gdup">별을 다 채워서 포인트로 바꿨어요 · <b>+${fmt(it.refund)}P</b></p>`:`<p class="gdup">이미 있는 친구예요 · 여분 +1 (여분 ${it.copies}개)</p>`}`;
     capw.replaceWith(grv);
     if(skip&&!host.querySelector('.grays')){rays(host,rr)}
     const gav=grv.querySelector('.gav');
@@ -4176,12 +4497,13 @@ function playPull(r){
     const setCell=(cell,it)=>{
       const a=P.AV_MAP[it.id];
       cell.className='gcell opened r'+it.r;cell.style.setProperty('--rc',COL[it.r]);
-      cell.innerHTML=`${it.isNew?'<span class="nw">NEW</span>':it.copies?`<span class="xn">×${it.copies+1}</span>`:''}<span class="ci">${P.avatarSVG(it.id,'happy',50,{anim:false})}</span><span class="cn">${esc(a.name)}</span>`;
+      cell.innerHTML=`${it.isNew?'<span class="nw">NEW</span>':it.refund?`<span class="xn">+${fmt(it.refund)}P</span>`:`<span class="xn">여분+1</span>`}<span class="ci">${P.avatarSVG(it.id,'happy',50,{anim:false})}</span><span class="cn">${esc(a.name)}</span>`;
     };
     const done=()=>{
       if(!opened.every(Boolean)||finished)return;
       const nn=items.filter(x=>x.isNew).length,hi=items.filter(x=>x.r>=3).length;
-      sum.textContent=`NEW ${nn}개 · ${ltd?'한정 전설':'전설 이상'} ${hi}개`;
+      const rf=items.reduce((n,x)=>n+(x.refund||0),0);
+      sum.textContent=`NEW ${nn}개 · ${ltd?'한정 전설':'전설 이상'} ${hi}개`+(rf?` · +${fmt(rf)}P`:'');
       finish();
     };
     async function openCell(i){
@@ -4266,12 +4588,15 @@ $('#shBody').addEventListener('click',e=>{
   const t=e.target.closest('[data-t]');if(t){sfx('click');tab=t.dataset.t;renderShop();return}
   const dt=e.target.closest('[data-dt]');if(dt){sfx('click');dtab=dt.dataset.dt;renderShop();return}
   const dx=e.target.closest('[data-dx]');if(dx){avSheet(dx.dataset.dx);return}
+  const fr=e.target.closest('[data-fr]');if(fr){frSheet(fr.dataset.fr);return}
   const ti=e.target.closest('[data-ti]');if(ti)ttSheet(ti.dataset.ti);
 });
 
 /* 허브의 알림 점: 한정 뽑기가 열렸는데 아직 안 봤거나, 쓸 뽑기권이 있으면 켜요 */
-P.shopNew=()=>{G.fix();const key=P.seasonKey();return(!!key&&store.sseen!==key)||G.tickets('g')>0||(G.limOn()&&G.tickets('s')>0)};
-P.shop={playPull,doPull,capSVG,machineSVG};
+P.shopNew=()=>{G.fix();const key=P.seasonKey();return(!!key&&store.sseen!==key)||G.tickets('g')>0||(G.limOn()&&G.tickets('s')>0)||P.frameHasNew()};
+/* 다른 화면에서 도감의 특정 칸(av · tt · fr)을 바로 열어요 */
+const openDex=sub=>{tab='d';dtab=sub||'av';P.go('shop')};
+P.shop={playPull,doPull,capSVG,machineSVG,openDex};
 G.convert();
 })();
 /* 서버 연동: 닉네임 등록(중복 확인), 기록 올리기, 진짜 순위 불러오기.
@@ -4366,10 +4691,11 @@ P.netFlush=async()=>{
     for(const gid of Object.keys(store.best)){
       const b=store.best[gid]||0;
       if(b<=0||(store.sent[gid]||0)>=b)continue;
-      const r=await call('/api/score',{nick:store.nick,key:store.key,av:store.av,tt:P.curTitle?P.curTitle():'',game:gid,score:b,rs:(store.rs&&store.rs[gid])||0});
+      const pm=P.pfMine?P.pfMine():{fr:'',sr:0};
+      const r=await call('/api/score',{nick:store.nick,key:store.key,av:store.av,tt:P.curTitle?P.curTitle():'',fr:pm.fr,sr:pm.sr,game:gid,score:b,rs:(store.rs&&store.rs[gid])||0});
       if(!r)break;
       if(r.reset){applyReset(r.rs);continue}
-      if(r.ok){store.sent[gid]=Math.max(b,r.best||0);store.avs=store.av;save();T.all=0;T.b[gid]=0}
+      if(r.ok){store.sent[gid]=Math.max(b,r.best||0);store.avs=store.av;store.fsg=pm.fr+'|'+pm.sr;save();T.all=0;T.b[gid]=0}
       else if(r.err==='score'||r.err==='game'){store.sent[gid]=b;save()}
       else if(r.err==='auth'){store.reg=false;save();break}
       else break;
@@ -4406,11 +4732,14 @@ P.netTick=async()=>{
   if(store.rc&&!store.rcSeen&&P.rcShowNew)P.rcShowNew();
   else if(!store.rc&&store.reg)P.netRecovery();
   const tt=P.curTitle?P.curTitle():'';
-  if(!store.reg||(store.avs===store.av&&(store.tts||'')===tt)||syncing)return;
+  const pm=P.pfMine?P.pfMine():{fr:'',sr:0},sig=pm.fr+'|'+pm.sr;
+  if(!store.reg||(store.avs===store.av&&(store.tts||'')===tt&&(store.fsg||'')===sig)||syncing)return;
   syncing=true;
-  const r=await call('/api/sync',{nick:store.nick,key:store.key,av:store.av,tt});
-  if(r&&r.ok){store.avs=store.av;store.tts=tt;save()}
+  const r=await call('/api/sync',{nick:store.nick,key:store.key,av:store.av,tt,fr:pm.fr,sr:pm.sr});
+  if(r&&r.ok){store.avs=store.av;store.tts=tt;store.fsg=sig;save()}
   syncing=false;
+  /* 보내는 동안 아바타·칭호·테두리·별이 또 바뀌었으면 한 번 더 보내요 */
+  if(r&&r.ok){const t2=P.curTitle?P.curTitle():'',m2=P.pfMine?P.pfMine():{fr:'',sr:0};if(store.avs!==store.av||(store.tts||'')!==t2||store.fsg!==m2.fr+'|'+m2.sr)setTimeout(P.netTick,250)}
 };
 
 /* 이번 주 / 오늘의 도전 순위표 */
@@ -4478,7 +4807,7 @@ P.netPlays=flushPlays;
 
 /* 내 포인트·아바타·업적을 서버에 백업해요 (복구 코드로 되살릴 때 써요) */
 let lastBk=0,lastSig='',bking=false;
-const bkData=()=>({av:store.av,owned:store.owned,pts:store.pts,earned:store.earned,total:store.total,recs:store.recs,buys:store.buys,best:store.best,plays:store.plays,days:(store.days||[]).slice(-400),st:store.st,ach:store.ach,tl:Object.keys(store.tl||{}),ti:store.title||'',dcn:store.dcn||0,shr:store.shr||0,wk1:store.wk1||0,wk3:store.wk3||0,tk:store.tk,pt:store.pt,cp:store.cp,gn:store.gn||0,conv:store.conv||0,ld:store.ld||'',dcd:(store.dcd||[]).slice(-80),sound:store.sound});
+const bkData=()=>({av:store.av,owned:store.owned,pts:store.pts,earned:store.earned,total:store.total,recs:store.recs,buys:store.buys,best:store.best,plays:store.plays,days:(store.days||[]).slice(-400),st:store.st,ach:store.ach,tl:Object.keys(store.tl||{}),ti:store.title||'',dcn:store.dcn||0,shr:store.shr||0,wk1:store.wk1||0,wk3:store.wk3||0,tk:store.tk,pt:store.pt,cp:store.cp,gn:store.gn||0,conv:store.conv||0,ld:store.ld||'',dcd:(store.dcd||[]).slice(-80),fo:Object.keys(store.fr||{}),fe:store.frame||'',sr:store.sr||{},sound:store.sound});
 P.netBackup=async force=>{
   if(!NET.on||!store.reg||!store.nick||bking)return;
   const now=Date.now();if(!force&&now-lastBk<60000)return;
@@ -4525,6 +4854,8 @@ P.netRestore=async(nick,code)=>{
   store.title=bk.ti&&store.tl[bk.ti]?bk.ti:'';store.tts='';store.tnew=[];
   store.dcn=bk.dcn||0;store.shr=bk.shr||0;store.wk1=bk.wk1||0;store.wk3=bk.wk3||0;
   store.tk=Object.assign({g:0,s:0},obj(bk.tk));store.pt=Object.assign({gl:0,gm:0,sl:0},obj(bk.pt));store.cp=Object.assign({},obj(bk.cp));
+  store.fr={};if(Array.isArray(bk.fo))bk.fo.forEach(id=>{store.fr[id]=Date.now()});store.frame=bk.fe&&store.fr[bk.fe]?bk.fe:'';store.fnew=[];store.fsg='';
+  store.sr={};if(bk.sr&&typeof bk.sr==='object')for(const id in bk.sr){const v=bk.sr[id]|0;if(v>0&&store.owned.includes(id))store.sr[id]=Math.min(11,v)}
   store.gn=bk.gn||0;store.conv=bk.conv?1:0;store.ld=bk.ld||'';store.dcd=Array.isArray(bk.dcd)?bk.dcd.slice():[];store.gh=[];store.convN=0;
   if(P.gacha)P.gacha.convert();
   save();

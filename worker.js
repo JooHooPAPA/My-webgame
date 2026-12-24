@@ -63,6 +63,11 @@ function cleanBackup(d) {
   o.conv = d.conv ? 1 : 0;
   o.ld = typeof d.ld === 'string' && DAY.test(d.ld) ? d.ld : '';
   o.dcd = (Array.isArray(d.dcd) ? d.dcd : []).filter(x => typeof x === 'string' && DAY.test(x)).slice(-80);
+  /* 테두리: 얻은 테두리 목록, 장착한 테두리, 아바타별 별 단계 */
+  o.fo = (Array.isArray(d.fo) ? d.fo : []).filter(x => typeof x === 'string' && TTID.test(x)).slice(0, 60);
+  o.fe = typeof d.fe === 'string' && TTID.test(d.fe) ? d.fe : '';
+  o.sr = {};
+  if (d.sr && typeof d.sr === 'object') for (const k of Object.keys(d.sr).slice(0, 80)) if (AVID.test(k) && Number.isFinite(d.sr[k]) && d.sr[k] > 0) o.sr[k] = Math.min(11, Math.floor(d.sr[k]));
   o.sound = d.sound !== false;
   return o;
 }
@@ -99,6 +104,12 @@ export class Ranking extends DurableObject {
     if (!ver || Number(ver.v) < 3) {
       try { x(`ALTER TABLE players ADD COLUMN tt TEXT`); } catch (e) { /* 이미 있음 */ }
       x(`INSERT INTO meta(k,v) VALUES('schema','3') ON CONFLICT(k) DO UPDATE SET v='3'`);
+    }
+    /* 6차 업데이트: 프로필 테두리(fr)와 장착한 아바타의 별 단계(sr) 칸 */
+    if (!ver || Number(ver.v) < 4) {
+      try { x(`ALTER TABLE players ADD COLUMN fr TEXT`); } catch (e) { /* 이미 있음 */ }
+      try { x(`ALTER TABLE players ADD COLUMN sr INTEGER NOT NULL DEFAULT 0`); } catch (e) { /* 이미 있음 */ }
+      x(`INSERT INTO meta(k,v) VALUES('schema','4') ON CONFLICT(k) DO UPDATE SET v='4'`);
     }
   }
 
@@ -149,12 +160,21 @@ export class Ranking extends DurableObject {
     return { ok: 1, rs: this.epochs() };
   }
 
-  async sync(nick, key, av, tt) {
+  async sync(nick, key, av, tt, fr, sr) {
     const k = await this.auth(nick, key);
     if (!k) return { err: 'auth' };
     if (typeof av === 'string' && AVID.test(av)) this.sql.exec('UPDATE players SET av=?, seen=? WHERE k=?', av, Date.now(), k);
     this.setTT(k, tt);
+    this.setPF(k, fr, sr);
     return { ok: 1 };
+  }
+
+  /* 프로필 테두리 이름표와 별 단계 (꾸미기용이라 모양과 범위만 확인해요. 모르는 테두리는 화면에서 기본 테두리로 보여요) */
+  setPF(k, fr, sr) {
+    if (fr === undefined && sr === undefined) return;
+    const f = typeof fr === 'string' && TTID.test(fr) ? fr : '';
+    const r = Number.isFinite(sr) ? Math.max(0, Math.min(11, Math.floor(sr))) : 0;
+    this.sql.exec('UPDATE players SET fr=?, sr=? WHERE k=?', f, r, k);
   }
 
   /* 장착한 칭호 (꾸미기용이라 모양만 확인해요. 모르는 칭호는 화면에서 그냥 안 보여요) */
@@ -176,7 +196,7 @@ export class Ranking extends DurableObject {
     try { const o = r ? JSON.parse(r.v) : {}; return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
   }
 
-  async score(nick, key, av, game, score, tt, rs) {
+  async score(nick, key, av, game, score, tt, rs, fr, sr) {
     const k = await this.auth(nick, key);
     if (!k) return { err: 'auth' };
     if (!isGame(game)) return { err: 'game' };
@@ -192,6 +212,7 @@ export class Ranking extends DurableObject {
     else if (score > old.s) { this.sql.exec('UPDATE scores SET s=?, t=?, sus=? WHERE k=? AND game=?', score, now, sus, k, game); improved = true; }
     this.bump(k, game, score, now);
     this.setTT(k, tt);
+    this.setPF(k, fr, sr);
     const total = this.recalc(k);
     if (typeof av === 'string' && AVID.test(av)) this.sql.exec('UPDATE players SET av=?, seen=? WHERE k=?', av, now, k);
     else this.sql.exec('UPDATE players SET seen=? WHERE k=?', now, k);
@@ -251,8 +272,8 @@ export class Ranking extends DurableObject {
     const all = [...m].map(([k, s]) => ({ k, s })).filter(r => r.s > 0).sort((a, b) => b.s - a.s || (a.k < b.k ? -1 : 1));
     const out = [];
     for (const r of all.slice(0, n)) {
-      const p = this.sql.exec('SELECT nick, av, tt FROM players WHERE k=?', r.k).toArray()[0];
-      if (p) out.push({ k: r.k, n: p.nick, a: p.av, t: p.tt || '', s: r.s });
+      const p = this.sql.exec('SELECT nick, av, tt, fr, sr FROM players WHERE k=?', r.k).toArray()[0];
+      if (p) out.push({ k: r.k, n: p.nick, a: p.av, t: p.tt || '', f: p.fr || '', r: p.sr || 0, s: r.s });
     }
     return { rows: out, count: all.length };
   }
@@ -261,10 +282,10 @@ export class Ranking extends DurableObject {
   weekly(now) {
     const w = weekStart(now), d = kst(now), ch = challengeOf(d), per = 'W' + w;
     const boards = {};
-    for (const g of Object.keys(PAR)) boards[g] = this.sql.exec('SELECT p.nick AS n, p.av AS k, p.tt AS t, x.s AS s FROM wk x JOIN players p ON p.k=x.k WHERE x.per=? AND x.game=? ORDER BY x.s DESC, x.t ASC LIMIT 30', per, g).toArray();
-    const overall = this.weekTotals(per, 50).rows.map(r => ({ n: r.n, k: r.a, t: r.t, s: r.s }));
-    const dboard = this.sql.exec('SELECT p.nick AS n, p.av AS k, p.tt AS t, x.s AS s FROM wk x JOIN players p ON p.k=x.k WHERE x.per=? AND x.game=? ORDER BY x.s DESC, x.t ASC LIMIT 30', 'D' + d, ch).toArray();
-    const lw = prevWeek(w), top = this.weekTotals('W' + lw, 3).rows.map(r => ({ n: r.n, k: r.a, t: r.t, s: r.s }));
+    for (const g of Object.keys(PAR)) boards[g] = this.sql.exec('SELECT p.nick AS n, p.av AS k, p.tt AS t, p.fr AS f, p.sr AS r, x.s AS s FROM wk x JOIN players p ON p.k=x.k WHERE x.per=? AND x.game=? ORDER BY x.s DESC, x.t ASC LIMIT 30', per, g).toArray();
+    const overall = this.weekTotals(per, 50).rows.map(r => ({ n: r.n, k: r.a, t: r.t, f: r.f, r: r.r, s: r.s }));
+    const dboard = this.sql.exec('SELECT p.nick AS n, p.av AS k, p.tt AS t, p.fr AS f, p.sr AS r, x.s AS s FROM wk x JOIN players p ON p.k=x.k WHERE x.per=? AND x.game=? ORDER BY x.s DESC, x.t ASC LIMIT 30', 'D' + d, ch).toArray();
+    const lw = prevWeek(w), top = this.weekTotals('W' + lw, 3).rows.map(r => ({ n: r.n, k: r.a, t: r.t, f: r.f, r: r.r, s: r.s }));
     return { week: w, end: weekEndMs(w), day: d, ch, boards, overall, dboard, last: { week: lw, top } };
   }
 
@@ -272,9 +293,9 @@ export class Ranking extends DurableObject {
   monthly(now) {
     this.ensureMonth(now);
     const m = monthOf(now), per = 'M' + m, boards = {};
-    for (const g of Object.keys(PAR)) boards[g] = this.sql.exec('SELECT p.nick AS n, p.av AS k, p.tt AS t, x.s AS s FROM wk x JOIN players p ON p.k=x.k WHERE x.per=? AND x.game=? ORDER BY x.s DESC, x.t ASC LIMIT 30', per, g).toArray();
-    const overall = this.weekTotals(per, 50).rows.map(r => ({ n: r.n, k: r.a, t: r.t, s: r.s }));
-    const lm = prevMonth(m), top = this.weekTotals('M' + lm, 3).rows.map(r => ({ n: r.n, k: r.a, t: r.t, s: r.s }));
+    for (const g of Object.keys(PAR)) boards[g] = this.sql.exec('SELECT p.nick AS n, p.av AS k, p.tt AS t, p.fr AS f, p.sr AS r, x.s AS s FROM wk x JOIN players p ON p.k=x.k WHERE x.per=? AND x.game=? ORDER BY x.s DESC, x.t ASC LIMIT 30', per, g).toArray();
+    const overall = this.weekTotals(per, 50).rows.map(r => ({ n: r.n, k: r.a, t: r.t, f: r.f, r: r.r, s: r.s }));
+    const lm = prevMonth(m), top = this.weekTotals('M' + lm, 3).rows.map(r => ({ n: r.n, k: r.a, t: r.t, f: r.f, r: r.r, s: r.s }));
     return { month: m, end: monthEndMs(m), boards, overall, last: { month: lm, top } };
   }
 
@@ -333,7 +354,7 @@ export class Ranking extends DurableObject {
   }
 
   rows(game, n) {
-    return this.sql.exec('SELECT p.nick AS n, p.av AS k, p.tt AS t, s.s AS s FROM scores s JOIN players p ON p.k=s.k WHERE s.game=? ORDER BY s.s DESC, s.t ASC LIMIT ?', game, n).toArray();
+    return this.sql.exec('SELECT p.nick AS n, p.av AS k, p.tt AS t, p.fr AS f, p.sr AS r, s.s AS s FROM scores s JOIN players p ON p.k=s.k WHERE s.game=? ORDER BY s.s DESC, s.t ASC LIMIT ?', game, n).toArray();
   }
 
   board(game) {
@@ -345,7 +366,7 @@ export class Ranking extends DurableObject {
   boards() {
     const boards = {};
     for (const g of Object.keys(PAR)) boards[g] = this.rows(g, 30);
-    const overall = this.sql.exec('SELECT nick AS n, av AS k, tt AS t, total AS s FROM players WHERE total>0 ORDER BY total DESC, created ASC LIMIT 50').toArray();
+    const overall = this.sql.exec('SELECT nick AS n, av AS k, tt AS t, fr AS f, sr AS r, total AS s FROM players WHERE total>0 ORDER BY total DESC, created ASC LIMIT 50').toArray();
     return { boards, overall, rs: this.epochs() };
   }
 
@@ -511,8 +532,8 @@ export default {
       }
 
       if (p === '/api/register') return json(await rk.register(b.nick, b.key, b.av));
-      if (p === '/api/score') return json(await rk.score(b.nick, b.key, b.av, b.game, b.score, b.tt, b.rs));
-      if (p === '/api/sync') return json(await rk.sync(b.nick, b.key, b.av, b.tt));
+      if (p === '/api/score') return json(await rk.score(b.nick, b.key, b.av, b.game, b.score, b.tt, b.rs, b.fr, b.sr));
+      if (p === '/api/sync') return json(await rk.sync(b.nick, b.key, b.av, b.tt, b.fr, b.sr));
       if (p === '/api/plays') return json(await rk.plays(b.nick, b.key, b.ev));
       if (p === '/api/backup') return json(await rk.backup(b.nick, b.key, b.data, b.rs));
       if (p === '/api/recovery') return json(await rk.recovery(b.nick, b.key));
