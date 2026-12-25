@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8fd6ff">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -34,7 +34,7 @@
 [hidden]{display:none!important}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overscroll-behavior:none}
-body{margin:0;font-family:var(--font);color:var(--ink);background:var(--sky);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;font-size:16px}
+body{margin:0;font-family:var(--font);color:var(--ink);background:var(--sky);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:pan-x pan-y;font-size:16px}
 button{font-family:inherit}
 #app{position:relative;height:100%;overflow:hidden;background:radial-gradient(circle,rgba(255,255,255,.55) 3px,transparent 4px) 0 0/38px 38px,linear-gradient(var(--sky),var(--sky2))}
 .screen{position:absolute;inset:0;display:flex;flex-direction:column;animation:scr .35s ease-out}
@@ -584,6 +584,7 @@ input.txt:focus-visible{outline:4px dashed var(--grape);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.grays,.gstage.ltd::before,.gov.ltd::after,.gm .pc,.gm .tl,.cap.pulse,.gav.bnc svg{animation:none!important}}
 </style>
 <style>
+html{touch-action:pan-x pan-y}
 /* 정사각 프로필 틀(.pf): 테두리 모양은 등급마다 달라요 (일반 한 가지 색 → 희귀 두 색 → 영웅 빛 지나감 → 전설 반짝이 → 신화 무지갯빛 회전) */
 .pf{--b:5px;--c1:var(--tc,#b9c2d6);--c2:var(--c1);--sc:#fff;--d:calc(var(--s) + var(--b)*2);--r:calc(var(--d)*.3);--cg:#ff5a6e,#ffb02e,#ffe14d,#4ddf8a,#4db8ff,#b36bff,#ff5a6e;position:relative;flex:none;display:inline-block;width:var(--d);height:var(--d);margin:3px;vertical-align:middle}
 .pf .pfr{position:absolute;inset:0;border-radius:var(--r);background:var(--c1);box-shadow:0 0 0 3px var(--ink);overflow:hidden}
@@ -4896,6 +4897,13 @@ P.pwaChip=(fake)=>{dp=fake||dp;showChip()};
 (()=>{
 'use strict';
 const P=window.PP,$=P.$;
+
+/* ----- 확대·축소 막기 -----
+ 두 손가락 벌리기·더블탭·터치패드 핀치로 화면이 커지지 않게 해요 (스크롤은 그대로 돼요).
+ CSS(touch-action: pan-x pan-y)와 viewport 설정이 기본이고, 아래는 막히지 않는 브라우저를 위한 보조예요 */
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});
+document.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});
 
 /* ----- 뒤로가기 -----
  첫 터치 때 기록(히스토리) 한 칸을 쌓아 두고, 뒤로가기가 눌리면(popstate) 화면에 맞게 처리한 뒤 다시 쌓아요.
