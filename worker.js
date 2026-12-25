@@ -68,6 +68,21 @@ function cleanBackup(d) {
   o.fe = typeof d.fe === 'string' && TTID.test(d.fe) ? d.fe : '';
   o.sr = {};
   if (d.sr && typeof d.sr === 'object') for (const k of Object.keys(d.sr).slice(0, 80)) if (AVID.test(k) && Number.isFinite(d.sr[k]) && d.sr[k] > 0) o.sr[k] = Math.min(11, Math.floor(d.sr[k]));
+  /* 뿅뿅 하우스: 가진 아이템 개수, 방 꾸밈(벽지·바닥·놓은 물건·데려온 친구) */
+  o.hi = {};
+  if (d.hi && typeof d.hi === 'object' && !Array.isArray(d.hi)) for (const k of Object.keys(d.hi).slice(0, 80)) if (TTID.test(k) && Number.isFinite(d.hi[k]) && d.hi[k] > 0) o.hi[k] = Math.min(99, Math.floor(d.hi[k]));
+  o.rm = null;
+  if (d.rm && typeof d.rm === 'object' && !Array.isArray(d.rm)) {
+    const r = d.rm;
+    o.rm = {
+      w: typeof r.w === 'string' && TTID.test(r.w) ? r.w : '',
+      f: typeof r.f === 'string' && TTID.test(r.f) ? r.f : '',
+      it: (Array.isArray(r.it) ? r.it : []).slice(0, 20)
+        .filter(a => a && typeof a === 'object' && typeof a.i === 'string' && TTID.test(a.i) && Number.isFinite(a.x) && Number.isFinite(a.y))
+        .map(a => ({ i: a.i, x: Math.max(0, Math.min(360, Math.round(a.x))), y: Math.max(0, Math.min(400, Math.round(a.y))), f: a.f ? 1 : 0 })),
+      av: (Array.isArray(r.av) ? r.av : []).filter(x => typeof x === 'string' && AVID.test(x)).slice(0, 3),
+    };
+  }
   o.sound = d.sound !== false;
   return o;
 }
