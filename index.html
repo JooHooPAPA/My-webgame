@@ -677,7 +677,8 @@ html{touch-action:pan-x pan-y}
 .hsEnter .t small{font-size:.9rem;opacity:.85}
 .hsEnter .hdd{position:absolute;right:-5px;top:-8px;width:16px;height:16px;border-radius:50%;background:#ff5a6e;border:3px solid var(--ink)}
 
-#s-house .scr-head h2{font-size:1.7rem}
+#s-house .scr-head h2{font-size:1.7rem;min-width:0;flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:400px){#s-house .scr-head h2{font-size:1.35rem}}
 .hs-wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:8px 14px 18px}
 .hs-fit{position:relative;flex:none;overflow:hidden;border-radius:20px;background:#fff;box-shadow:0 0 0 5px var(--ink),0 11px 0 5px var(--ink)}
 .hs-stage{position:absolute;left:0;top:0;width:360px;height:400px;transform-origin:0 0;touch-action:none;-webkit-tap-highlight-color:transparent;overflow:hidden}
@@ -744,6 +745,33 @@ html{touch-action:pan-x pan-y}
 .hs-psw{display:block;width:150px;height:100px;border:4px solid var(--ink);border-radius:16px}
 .sheet.hsb{gap:.55rem}
 .hs-note{font-size:.88rem;opacity:.8;margin:0}
+/* 8차: 순위표에서 방 구경 · 방 구경 화면 · 방 목록 */
+.row.rv{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.row.rv:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.row.rv:focus-visible{outline:4px dashed var(--grape);outline-offset:2px}
+.row .rvi{flex:none;width:22px;height:20px;margin-left:-.1rem;opacity:.9}
+.row .rvi svg{display:block;width:100%;height:100%}
+.hs-hi{display:inline-block;width:18px;height:17px;vertical-align:-3px;font-style:normal}
+.hs-hi svg{display:block;width:100%;height:100%}
+.hs-info .hs-lk,.hs-vwho .hs-lk{display:inline-flex;align-items:center;gap:.25em}
+.hs-vwho{display:flex;align-items:center;justify-content:center;gap:.5rem;min-height:40px;font-size:1.25rem;min-width:0}
+.hs-vwho b{font-weight:400;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hs-vwho .tt{margin:0;flex:0 1 auto;max-width:7em}
+.hs-tnote.c,.hs-note.c{text-align:center}
+#hsLike{display:inline-flex;align-items:center;justify-content:center;gap:.3em}
+#hsLike .hs-hi{width:22px;height:20px}
+#hsLike:disabled{opacity:.6;cursor:default}
+.hs-bar .btn:disabled{filter:grayscale(.3)}
+.sheet.hsl{max-height:min(82vh,640px)}
+.hs-rt{padding:4px 0 8px;gap:.4rem;justify-content:center}
+.hs-rl{display:flex;flex-direction:column;gap:8px;max-height:min(46vh,360px);overflow-y:auto;padding:4px 2px 10px;overscroll-behavior:contain;touch-action:pan-y}
+.hs-rr{display:flex;align-items:center;gap:.6rem;width:100%;min-width:0;padding:.3rem .7rem;text-align:left;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink);font-family:inherit;font-size:1.1rem;cursor:pointer;transition:transform .08s,box-shadow .08s}
+.hs-rr:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.hs-rr:focus-visible{outline:4px dashed var(--grape);outline-offset:2px}
+.hs-rr .nm{flex:1;min-width:0;display:flex;align-items:center;gap:.4em;overflow:hidden;white-space:nowrap}
+.hs-rr .nm .tt{flex:0 1 auto;margin:0;max-width:6.5em}
+.hs-rr .nn{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.hs-rr .lk{flex:none;display:inline-flex;align-items:center;gap:.25em;font-variant-numeric:tabular-nums}
 @media(prefers-reduced-motion:reduce){.hs-ch.walk .hs-cw,.hs-ch.hop .hs-cw,.hs-heart{animation:none!important}}
 </style>
 <div id="app"></div><script>
@@ -761,7 +789,7 @@ const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 
 /* ---------- 저장소 ---------- */
 const KEY='ppworld.v2';
-const DEF=()=>({nick:'',av:'cat',owned:['cat'],pts:0,earned:0,sound:true,best:{},plays:{},total:0,days:[],recs:0,buys:0,st:{},ach:{},key:'',reg:false,sent:{},avs:'',dp:{d:'',g:{}},pq:[],rc:'',rcSeen:false,bkAt:0,bkDirty:false,dc:{d:'',n:0},wchk:'',sseen:'',vib:true,nver:'',tl:{},tnew:[],title:'',tts:'',dcn:0,shr:0,wk1:0,wk3:0,rs:{},tk:{g:0,s:0},pt:{gl:0,gm:0,sl:0},cp:{},gn:0,gh:[],conv:0,ld:'',dcd:[],dxs:'',sr:{},fr:{},frame:'',fnew:[],fsg:'',hi:{},rm:null,hnew:[]});
+const DEF=()=>({nick:'',av:'cat',owned:['cat'],pts:0,earned:0,sound:true,best:{},plays:{},total:0,days:[],recs:0,buys:0,st:{},ach:{},key:'',reg:false,sent:{},avs:'',dp:{d:'',g:{}},pq:[],rc:'',rcSeen:false,bkAt:0,bkDirty:false,dc:{d:'',n:0},wchk:'',sseen:'',vib:true,nver:'',tl:{},tnew:[],title:'',tts:'',dcn:0,shr:0,wk1:0,wk3:0,rs:{},tk:{g:0,s:0},pt:{gl:0,gm:0,sl:0},cp:{},gn:0,gh:[],conv:0,ld:'',dcd:[],dxs:'',sr:{},fr:{},frame:'',fnew:[],fsg:'',hi:{},rm:null,hnew:[],rsg:'',lkSeen:0});
 let store=DEF();
 try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&typeof o==='object')store=Object.assign(DEF(),o)}}catch(e){}
 if(!Array.isArray(store.owned)||!store.owned.includes('cat'))store.owned=['cat'].concat(Array.isArray(store.owned)?store.owned:[]);
@@ -3446,6 +3474,16 @@ Object.assign(P,{FRAMES:FR,frameById:byId,frameHas:has,curFrame:cur,setFrame,fra
 'use strict';
 const P=window.PP,{store,save,$}=P;
 const NOTES=[
+ {v:'2026-12-26',date:'2026.12.26',title:'방 구경 · 좋아요 업데이트',cta:{label:'뿅뿅 하우스 가기',go:'house'},
+  items:[
+   {t:'신규',x:'순위표에서 다른 친구 줄을 누르면 그 친구의 방을 구경할 수 있어요. 친구 줄 끝의 작은 집 그림이 구경 표시예요.'},
+   {t:'신규',x:'뿅뿅 하우스의 [방 구경] 버튼에서 인기 방 · 새로 꾸민 방 목록을 볼 수 있어요.'},
+   {t:'신규',x:'마음에 드는 방에는 좋아요! 한 방에 하루 한 번, 하루 5번까지는 +5P를 받아요. 내 방에서는 받은 좋아요 수를 볼 수 있어요.'}
+  ],
+  more:[
+   '모든 방은 공개예요. 방은 꾸밀 때마다 알아서 올라가요',
+   '구경하려면 인터넷에 연결돼 있어야 해요'
+  ]},
  {v:'2026-12-25',date:'2026.12.25',title:'뿅뿅 하우스 오픈!',cta:{label:'뿅뿅 하우스 가기',go:'house'},
   items:[
    {t:'신규',x:'뿅뿅 하우스 오픈! 프로필의 ‘뿅뿅 하우스’ 버튼으로 들어가요. 포인트로 벽지 · 바닥 · 가구 · 소품을 사서 내 방을 꾸밀 수 있어요.'},
@@ -4025,7 +4063,8 @@ P.setResultHandler((g,score,playSec)=>{
 let rankTab='all',rankPer='all';
 const PERS=[['all','누적'],['wk','주간'],['mo','월간'],['day','오늘의 도전']];
 const AIB=`<i style="font-style:normal;font-size:.6rem;background:#e7defc;border:2px solid ${INK};border-radius:6px;padding:0 .25rem;margin-left:.3rem;vertical-align:middle">AI</i>`;
-function rowHTML(r,i,unit){return `<div class="row${r.me?' me':''}"><span class="no">${i+1}</span>${P.pfRow(r.ai?{k:r.k}:r,{s:34,mini:true})}<span class="nm">${r.t&&!r.ai?P.badge(r.t):''}<span class="nn">${P.esc(r.n)}</span>${r.ai&&P.NET.on?AIB:''}</span><span class="vv">${fmt(r.s)}${unit}</span></div>`}
+const RVI='<i class="rvi" aria-hidden="true"><svg viewBox="0 0 24 22"><path d="M3 11L12 3l9 8" fill="#ff6fa5" stroke="#2a1f3d" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><path d="M6 10v10h12V10l-6-5z" fill="#fffdf7" stroke="#2a1f3d" stroke-width="2.4" stroke-linejoin="round"/><rect x="10" y="14" width="4" height="6" fill="#ffd23f" stroke="#2a1f3d" stroke-width="1.8"/></svg></i>';
+function rowHTML(r,i,unit){const rv=!r.ai&&P.NET.on&&P.visitRoom&&r.n;return `<div class="row${r.me?' me':''}${rv?' rv':''}"${rv?` data-v="${P.esc(r.n)}" role="button" tabindex="0" aria-label="${P.esc(r.n)}님 방 구경"`:''}><span class="no">${i+1}</span>${P.pfRow(r.ai?{k:r.k}:r,{s:34,mini:true})}<span class="nm">${r.t&&!r.ai?P.badge(r.t):''}<span class="nn">${P.esc(r.n)}</span>${r.ai&&P.NET.on?AIB:''}</span><span class="vv">${fmt(r.s)}${unit}</span>${rv?RVI:''}</div>`}
 const leftTxt=ms=>{const m=Math.max(0,Math.floor(ms/60000)),d=Math.floor(m/1440),h=Math.floor(m%1440/60);return d>0?d+'일 '+h+'시간':h+'시간 '+(m%60)+'분'};
 function renderRank(tab){
   rankTab=tab;
@@ -4065,7 +4104,7 @@ function renderRank(tab){
 P.rankPer=()=>rankPer;
 P.renderRank=()=>renderRank(rankTab);
 $('#rPer').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c||c.dataset.p===rankPer)return;sfx('click');rankPer=c.dataset.p;renderRank(rankTab)});
-$('#rList').addEventListener('click',e=>{if(e.target.closest('#rGo')){const g=P.GAMES.find(x=>x.id===(P.NET.wk?P.NET.wk.ch:P.challengeId()));if(g){sfx('click');ready(g)}}});
+$('#rList').addEventListener('click',e=>{const rv=e.target.closest('.row[data-v]');if(rv&&P.visitRoom){sfx('click');P.visitRoom(rv.dataset.v,'rank');return}if(e.target.closest('#rGo')){const g=P.GAMES.find(x=>x.id===(P.NET.wk?P.NET.wk.ch:P.challengeId()));if(g){sfx('click');ready(g)}}});
 $('#rTabs').addEventListener('click',e=>{const c=e.target.closest('.chip');if(c){sfx('click');renderRank(c.dataset.t)}});
 $('#rBack').onclick=()=>{sfx('click');go('hub')};
 })();
@@ -4852,7 +4891,7 @@ add('dexshelf','f','ac','도감 책장',0,88,120,
 
 Object.assign(P,{HOUSE_ITEMS:IT,HOUSE_BG:BG,HOUSE_SVG:svg});
 })();
-/* 뿅뿅 하우스: 내 방 꾸미기 + 친구 3명이 돌아다니는 단면 방
+/* 뿅뿅 하우스: 내 방 꾸미기 + 친구 3명이 돌아다니는 단면 방 + 다른 사람 방 구경·좋아요(8차)
    - 데이터: store.hi = {아이템: 가진 개수}, store.rm = {w 벽지, f 바닥, it [{i,x,y,f}], av [친구 id]}, store.hnew = 새로 받은 업적 아이템
    - 아이템 그림·가격은 house_art.js 의 표, 업적 아이템 조건은 아래 ACH
    - 방 크기는 360×400 (벽 위쪽 230, 바닥 아래쪽 170). 화면 크기에 맞춰 통째로 늘이고 줄여요 */
@@ -4880,6 +4919,8 @@ const ACH={
   calendar:{d:'7일 연속 플레이하기',p:()=>[Math.min(P.achCtx().streak,7),7]},
   dexshelf:{d:'친구 20종 모으기',p:()=>[store.owned.length,20]}
 };
+let pushT=0;
+const sv=()=>{save();clearTimeout(pushT);pushT=setTimeout(()=>{if(P.netRoom)P.netRoom()},1800)};
 const owned=id=>(store.hi&&store.hi[id])|0;
 function checkAch(){
   if(!store.hi||typeof store.hi!=='object')return;
@@ -4889,7 +4930,7 @@ function checkAch(){
     let r;try{r=ACH[id].p()}catch(e){continue}
     if(r[0]>=r[1]){store.hi[id]=1;if(!Array.isArray(store.hnew))store.hnew=[];if(!store.hnew.includes(id))store.hnew.push(id);ch=true}
   }
-  if(ch){save();if(P.refreshDot)P.refreshDot()}
+  if(ch){sv();if(P.refreshDot)P.refreshDot()}
 }
 
 /* ---------- 저장 데이터 점검 (이상한 값은 고쳐요) ---------- */
@@ -4929,13 +4970,16 @@ const hasNew=()=>Array.isArray(store.hnew)&&store.hnew.length>0;
 
 /* ---------- 화면 뼈대 ---------- */
 app.insertAdjacentHTML('beforeend',`<section id="s-house" class="screen" hidden>
-  <header class="scr-head"><div class="wrap"><button class="btn sm white" id="hsBack" aria-label="뒤로">←</button><h2>뿅뿅 하우스</h2><span class="pts" id="hsPts"></span></div></header>
+  <header class="scr-head"><div class="wrap"><button class="btn sm white" id="hsBack" aria-label="뒤로">←</button><h2 id="hsTitle">뿅뿅 하우스</h2><span class="pts" id="hsPts"></span></div></header>
   <div class="hs-wrap" id="hsWrap"><div class="hs-fit" id="hsFit"><div class="hs-stage" id="hsStage"><div class="hs-wall" id="hsWall"></div><div class="hs-floor" id="hsFloor"></div><div class="hs-shade"></div><div class="hs-ceil"></div><div class="hs-base"></div><div id="hsIt"></div></div></div></div>
   <div class="hs-panel" id="hsPanel"></div>
 </section>`);
 const stage=$('#hsStage');
 
 let edit=false,tab='fu',sel=-1,k=1,running=false,last=0,drag=null,chars=[];
+let visit=null,visitFresh=false,mode='me',myLk=null;
+const cur=()=>visit?visit.rm:store.rm;
+const bgOf=(id,kk,def)=>BY[id]&&BY[id].k===kk?BY[id].bg:BY[def].bg;
 let newSet=new Set();
 
 /* 화면 크기에 맞춰 방을 통째로 키우고 줄여요 */
@@ -4961,16 +5005,17 @@ function mkItem(o,n){
   el.innerHTML=d.svg;place(el,o);return el;
 }
 function renderBg(){
-  $('#hsWall').style.background=BY[store.rm.w].bg;
-  $('#hsFloor').style.background=BY[store.rm.f].bg;
+  const r=cur();
+  $('#hsWall').style.background=bgOf(r.w,'wp','wl_sky');
+  $('#hsFloor').style.background=bgOf(r.f,'fp','fl_wood');
 }
 function renderItems(){
   const box=$('#hsIt');box.innerHTML='';
-  store.rm.it.forEach((o,n)=>box.appendChild(mkItem(o,n)));
+  cur().it.forEach((o,n)=>box.appendChild(mkItem(o,n)));
   stage.classList.toggle('edit',edit);
   const em=stage.querySelector('.hs-empty');
   if(em)em.remove();
-  if(!store.rm.it.length&&!edit){stage.insertAdjacentHTML('beforeend','<div class="hs-empty"><span>꾸미기를 눌러 방을 채워 봐요!</span></div>')}
+  if(!visit&&!store.rm.it.length&&!edit){stage.insertAdjacentHTML('beforeend','<div class="hs-empty"><span>꾸미기를 눌러 방을 채워 봐요!</span></div>')}
 }
 function markSel(){
   stage.querySelectorAll('.hs-it').forEach(el=>el.classList.toggle('sel',+el.dataset.n===sel));
@@ -4993,7 +5038,7 @@ function mkChar(id){
   pickTarget(c);applyChar(c);return c;
 }
 function syncChars(){
-  const want=store.rm.av;
+  const want=cur().av;
   chars=chars.filter(c=>{if(want.includes(c.id))return true;c.el.remove();return false});
   want.forEach(id=>{if(!chars.some(c=>c.id===id))chars.push(mkChar(id))});
 }
@@ -5053,7 +5098,7 @@ stage.addEventListener('pointermove',e=>{
 });
 const endDrag=e=>{
   if(!drag||(e&&e.pointerId!==drag.id))return;
-  if(drag.moved){save();sfx('pop')}
+  if(drag.moved){sv();sfx('pop')}
   drag=null;
 };
 stage.addEventListener('pointerup',endDrag);
@@ -5068,14 +5113,14 @@ function placeNew(id){
   else{x=W/2+rnd(-70,70);y=FY+(H-FY)*.45+rnd(-18,18)}
   const p=clampPos(id,x,y);
   r.it.push({i:id,x:Math.round(p.x),y:Math.round(p.y),f:0});
-  sel=r.it.length-1;save();sfx('pop');
+  sel=r.it.length-1;sv();sfx('pop');
   renderItems();renderPanel();
   return true;
 }
 function applyBg(id){
   const d=BY[id];
   if(d.k==='wp')store.rm.w=id;else store.rm.f=id;
-  save();renderBg();renderPanel();
+  sv();renderBg();renderPanel();
 }
 const pts=()=>{const e=$('#hsPts');if(e)e.innerHTML=`<i class="coin">P</i> ${fmt(store.pts)}P`};
 function sheet(html,btns,cls=''){
@@ -5095,7 +5140,7 @@ function buySheet(id){
     [['dxOk','닫기','white'],['hbBuy','사기','mint',m=>{
       if(!canBuy(d)){sfx('bad');P.toast('지금은 살 수 없어요');return}
       if(store.pts<d.p){sfx('bad');P.toast('포인트가 부족해요 ('+fmt(d.p-store.pts)+'P 더 필요)');return}
-      store.pts-=d.p;store.hi[id]=owned(id)+1;save();m.remove();sfx('coin');pts();
+      store.pts-=d.p;store.hi[id]=owned(id)+1;sv();m.remove();sfx('coin');pts();
       if(isBg(d)){applyBg(id);P.toast('샀어요! 바로 깔았어요')}
       else{P.toast('샀어요!');if(!placeNew(id))renderPanel()}
       if(P.netBackup)P.netBackup();
@@ -5138,9 +5183,14 @@ function trayHTML(){
 }
 function renderPanel(){
   const p=$('#hsPanel');if(!p)return;
+  if(visit){
+    const v=visit;
+    p.innerHTML=`<div class="hs-in"><div class="hs-vwho">${P.pf({av:v.k,fr:v.f,sr:v.r},{s:30,mini:true})}${v.t?P.badge(v.t):''}<b>${esc(v.n)}</b><span class="hs-lk"><i class="hs-hi">${HEART}</i>${fmt(v.lk)}</span></div><p class="hs-tnote c">${v.liked?'오늘은 이 방에 좋아요를 했어요':v.left>0?`좋아요를 누르면 +${LIKE_PTS}P (오늘 ${v.left}번 더)`:'오늘 좋아요 포인트는 다 받았어요 (좋아요는 계속 가능)'}</p><div class="hs-bar"><button class="btn pink" id="hsLike"${v.liked?' disabled':''}><i class="hs-hi">${HEART}</i> ${v.liked?'좋아요 했어요':'좋아요'}</button><button class="btn white" id="hsBye">${v.from==='rank'?'순위로':'내 방으로'}</button></div></div>`;
+    return;
+  }
   const r=store.rm;
   if(!edit){
-    p.innerHTML=`<div class="hs-in"><div class="hs-info"><span>놓은 물건 ${r.it.length}/${MAXP}</span><span>친구 ${r.av.length}/${MAXF}</span></div><div class="hs-bar"><button class="btn mint" id="hsEdit">꾸미기${hasNew()?'<i class="hdd" style="position:static;display:inline-block;width:11px;height:11px;margin-left:.3em;border-radius:50%;background:#ff5a6e;border:2px solid #2a1f3d"></i>':''}</button><button class="btn white" id="hsFr">친구 고르기</button></div></div>`;
+    p.innerHTML=`<div class="hs-in"><div class="hs-info"><span>물건 ${r.it.length}/${MAXP}</span><span>친구 ${r.av.length}/${MAXF}</span>${myLk===null?'':`<span class="hs-lk"><i class="hs-hi">${HEART}</i> 받은 좋아요 ${fmt(myLk)}</span>`}</div><div class="hs-bar"><button class="btn mint" id="hsEdit">꾸미기${hasNew()?'<i class="hdd" style="position:static;display:inline-block;width:11px;height:11px;margin-left:.3em;border-radius:50%;background:#ff5a6e;border:2px solid #2a1f3d"></i>':''}</button><button class="btn white" id="hsFr">친구</button><button class="btn white" id="hsTour">방 구경</button></div></div>`;
     return;
   }
   const old=p.querySelector('.hs-tray'),left=old?old.scrollLeft:0,oldTab=p.dataset.tab;
@@ -5159,16 +5209,19 @@ function setEdit(v,t){
   if(v&&tab==='ac')clearNew();
   requestAnimationFrame(fit);
 }
-function clearNew(){if(hasNew()){store.hnew=[];save();if(P.refreshDot)P.refreshDot()}}
+function clearNew(){if(hasNew()){store.hnew=[];sv();if(P.refreshDot)P.refreshDot()}}
 
 $('#hsPanel').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
+  if(b.id==='hsLike'){doLike();return}
+  if(b.id==='hsBye'){P.house.back();return}
+  if(b.id==='hsTour'){sfx('click');roomList();return}
   if(b.id==='hsEdit'){sfx('click');setEdit(true);return}
   if(b.id==='hsFr'){sfx('click');setEdit(true,'fr');return}
   if(b.id==='hsDone'){sfx('good');setEdit(false);return}
-  if(b.id==='hsFlip'){const o=store.rm.it[sel];if(o){o.f=o.f?0:1;const el=stage.querySelector(`.hs-it[data-n="${sel}"]`);if(el)place(el,o);save();sfx('click')}return}
+  if(b.id==='hsFlip'){const o=store.rm.it[sel];if(o){o.f=o.f?0:1;const el=stage.querySelector(`.hs-it[data-n="${sel}"]`);if(el)place(el,o);sv();sfx('click')}return}
   if(b.id==='hsKeep'){
-    if(sel>=0){store.rm.it.splice(sel,1);sel=-1;save();sfx('click');renderItems();renderPanel();P.toast('방에서 뺐어요. 다시 꺼낼 수 있어요')}
+    if(sel>=0){store.rm.it.splice(sel,1);sel=-1;sv();sfx('click');renderItems();renderPanel();P.toast('방에서 뺐어요. 다시 꺼낼 수 있어요')}
     return;
   }
   if(b.dataset.tab){
@@ -5183,7 +5236,7 @@ $('#hsPanel').addEventListener('click',e=>{
     if(i>=0){on.splice(i,1);sfx('click')}
     else if(on.length>=MAXF){sfx('bad');P.toast('친구는 '+MAXF+'명까지 데려올 수 있어요');return}
     else{on.push(id);sfx('good')}
-    save();syncChars();renderPanel();return;
+    sv();syncChars();renderPanel();return;
   }
   if(b.dataset.id)onTile(b.dataset.id);
 });
@@ -5207,21 +5260,114 @@ function onTile(id){
   P.toast(own>=maxOf(d)?'같은 물건은 '+maxOf(d)+'개까지 가질 수 있어요':'판매가 끝났고, 가진 것은 모두 놓았어요');
 }
 
-$('#hsBack').onclick=()=>{sfx('click');P.go('prof')};
+$('#hsBack').onclick=()=>P.house.back();
+
+/* ---------- 다른 사람 방 구경 · 좋아요 ---------- */
+const LIKE_PTS=5;
+const offMsg='인터넷에 연결되면 구경할 수 있어요';
+const failMsg='연결이 잘 안 돼요. 잠시 뒤에 다시 해 봐요';
+function cleanVisit(rm){
+  const it=[];
+  (rm&&Array.isArray(rm.it)?rm.it:[]).forEach(o=>{
+    const d=o&&BY[o.i];if(!d||isBg(d)||it.length>=MAXP)return;
+    const x=+o.x,y=+o.y;if(!Number.isFinite(x)||!Number.isFinite(y))return;
+    const p=clampPos(d.id,x,y);it.push({i:d.id,x:Math.round(p.x),y:Math.round(p.y),f:o.f?1:0});
+  });
+  const av=(rm&&Array.isArray(rm.av)?rm.av:[]).filter((id,i,a)=>typeof id==='string'&&P.AV_MAP[id]&&a.indexOf(id)===i).slice(0,MAXF);
+  return{w:rm&&rm.w,f:rm&&rm.f,it,av};
+}
+let vbusy=false;
+P.visitRoom=async(nick,from)=>{
+  if(vbusy||typeof nick!=='string')return;
+  if(store.nick&&nick.toLowerCase()===store.nick.toLowerCase()){visit=null;P.go('house');return}
+  if(!P.NET.on||!store.reg){sfx('bad');P.toast(offMsg);return}
+  vbusy=true;
+  try{
+    const r=await P.netRoomView(nick);
+    if(!r){sfx('bad');P.toast(failMsg);return}
+    if(!r.ok||!r.rm){sfx('bad');P.toast(r.ok?nick+'님은 아직 방을 꾸미지 않았어요':'지금은 볼 수 없는 방이에요');return}
+    visit={n:r.n,k:r.k,t:r.t,f:r.f,r:r.r,lk:r.lk|0,liked:!!r.liked,left:r.left|0,rm:cleanVisit(r.rm),from:from||'house'};
+    visitFresh=true;sfx('good');P.go('house');
+  }finally{vbusy=false}
+};
+function burst(){
+  const r=stage.getBoundingClientRect();
+  for(let i=0;i<9;i++){
+    const h=document.createElement('div');h.className='hs-heart';
+    h.style.left=(rnd(40,W-40))+'px';h.style.top=(rnd(150,360))+'px';h.style.animationDelay=(i*70)+'ms';h.innerHTML=HEART;
+    stage.appendChild(h);setTimeout(()=>h.remove(),1500);
+  }
+}
+let lbusy=false;
+async function doLike(){
+  if(!visit||visit.liked||lbusy)return;
+  lbusy=true;
+  const v=visit;
+  try{
+    const r=await P.netLike(v.n);
+    if(!r){sfx('bad');P.toast(failMsg);return}
+    if(!r.ok){sfx('bad');P.toast(r.err==='none'?'이 방은 이제 볼 수 없어요':'좋아요를 못 눌렀어요');return}
+    if(visit!==v)return;
+    v.liked=true;v.lk=r.lk|0;v.left=r.left|0;
+    if(r.again)P.toast('오늘은 이미 좋아요 했어요');
+    else{sfx('win');burst();P.toast(r.reward>0?'좋아요! +'+r.reward+'P':'좋아요! (오늘 포인트는 다 받았어요)')}
+    pts();renderPanel();
+  }finally{lbusy=false}
+}
+/* 방 구경 목록: 인기 순 / 새로 꾸민 순 */
+async function roomList(){
+  if(!P.NET.on||!store.reg){sfx('bad');P.toast(offMsg);return}
+  let s='hot';
+  const m=sheet(`<h2>방 구경</h2><div class="tabs hs-rt"><button class="chip" data-s="hot" aria-pressed="true">인기</button><button class="chip" data-s="new" aria-pressed="false">새로 꾸민 방</button></div><div class="hs-rl" id="hsRl"></div>`,[['dxOk','닫기','white']],'hsb hsl');
+  const box=m.querySelector('#hsRl');
+  const load=async()=>{
+    box.innerHTML='<p class="hs-note c">불러오는 중...</p>';
+    const rows=await P.netRooms(s);
+    if(!m.isConnected)return;
+    if(!rows){box.innerHTML='<p class="hs-note c">'+failMsg+'</p>';return}
+    if(!rows.length){box.innerHTML='<p class="hs-note c">아직 공개된 방이 없어요. 내 방을 먼저 꾸며 봐요!</p>';return}
+    box.innerHTML=rows.map(r=>`<button class="hs-rr" data-n="${esc(r.n)}">${P.pf({av:r.k,fr:r.f,sr:r.r},{s:34,mini:true})}<span class="nm">${r.t?P.badge(r.t):''}<span class="nn">${esc(r.n)}</span></span><span class="lk"><i class="hs-hi">${HEART}</i>${fmt(r.lk)}</span></button>`).join('');
+  };
+  m.querySelector('.hs-rt').addEventListener('click',e=>{
+    const c=e.target.closest('.chip');if(!c||c.dataset.s===s)return;
+    sfx('click');s=c.dataset.s;m.querySelectorAll('.hs-rt .chip').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.s===s)));load();
+  });
+  box.addEventListener('click',e=>{const b=e.target.closest('.hs-rr');if(!b)return;const n=b.dataset.n;m.remove();P.visitRoom(n,'house')});
+  load();
+}
+/* 내 방의 받은 좋아요 수 (서버에서) */
+async function loadMine(){
+  if(!P.NET.on||!store.reg||!store.nick)return;
+  if(P.netRoom)await P.netRoom();
+  const r=await P.netRoomView(store.nick);
+  if(!r||!r.ok||visit||P.screen()!=='house')return;
+  myLk=r.lk|0;
+  const d=myLk-(store.lkSeen|0);
+  if(d!==0){store.lkSeen=myLk;save()}
+  if(d>0)setTimeout(()=>{if(P.screen()==='house'&&!visit){sfx('win');P.toast('내 방에 좋아요가 '+d+'개 늘었어요!')}},600);
+  if(!edit)renderPanel();
+}
 
 /* 화면이 열릴 때 */
 P.onShow.house=()=>{
-  norm();checkAch();
+  if(visit&&!visitFresh)visit=null;
+  visitFresh=false;
+  const md=visit?'v:'+visit.n:'me';
+  if(md!==mode){chars.forEach(c=>c.el.remove());chars=[];mode=md}
+  if(!visit)norm();
+  if(!visit)checkAch();
   newSet=new Set(store.hnew||[]);
   edit=false;sel=-1;
+  $('#hsTitle').textContent=visit?visit.n+'의 방':'뿅뿅 하우스';
   renderBg();renderItems();syncChars();renderPanel();pts();
   fit();requestAnimationFrame(fit);
   start();
+  if(!visit)loadMine();
 };
 
 /* 프로필의 입구 버튼 + 새 아이템 점 */
 const entry=$('#toHouse');
-if(entry)entry.onclick=()=>{sfx('good');P.go('house')};
+if(entry)entry.onclick=()=>{sfx('good');visit=null;P.go('house')};
 function entryDot(){const d=$('#hhDot');if(d)d.hidden=!hasNew()}
 const _rd=P.refreshDot;
 P.refreshDot=function(){if(_rd)_rd.apply(this,arguments);entryDot()};
@@ -5238,7 +5384,14 @@ P.announceTitles=function(){
   if(q.length){q.forEach(id=>told.add(id));setTimeout(()=>{sfx('win');P.toast('새 가구! «'+BY[q[0]].n+'»'+(q.length>1?' 외 '+(q.length-1)+'개':''))},delay)}
 };
 
-P.house={items:IT,by:BY,norm,checkAch,hasNew,owned,placedN,canBuy,ACH,limits:{MAXC,MAXP,MAXF}};
+P.house={items:IT,by:BY,norm,checkAch,hasNew,owned,placedN,canBuy,ACH,limits:{MAXC,MAXP,MAXF},
+  back(){
+    sfx('click');
+    if(visit){const f=visit.from;visit=null;P.go(f==='rank'?'rank':'house');return}
+    if(P.netRoom)P.netRoom();
+    P.go('prof');
+  },
+  visiting:()=>visit};
 })();
 /* 서버 연동: 닉네임 등록(중복 확인), 기록 올리기, 진짜 순위 불러오기.
    서버가 없는 곳(파일로 열었을 때 등)에서는 조용히 오프라인으로 동작해요. */
@@ -5348,6 +5501,37 @@ P.netFlush=async()=>{
   }finally{flushing=false}
 };
 
+/* ----- 뿅뿅 하우스: 내 방 올리기 · 방 구경 · 좋아요 ----- */
+let roomBusy=false;
+P.netRoom=async force=>{
+  if(!NET.on||!store.reg||!store.rm||roomBusy)return null;
+  if(P.house&&P.house.norm)P.house.norm();
+  const sig=JSON.stringify(store.rm);
+  if(!force&&store.rsg===sig)return null;
+  roomBusy=true;
+  try{
+    const r=await call('/api/room',{nick:store.nick,key:store.key,rm:store.rm});
+    if(r&&r.ok){store.rsg=sig;save();return r}
+    if(r&&r.err==='auth'){store.reg=false;save()}
+    return null;
+  }finally{roomBusy=false}
+};
+P.netRooms=async s=>{
+  if(!NET.on)return null;
+  const r=await call('/api/rooms?s='+(s==='new'?'new':'hot'),null,8000);
+  return r&&r.ok?r.rows:null;
+};
+P.netRoomView=async who=>{
+  if(!NET.on||!store.reg)return null;
+  return await call('/api/room/view',{nick:store.nick,key:store.key,who},8000);
+};
+P.netLike=async who=>{
+  if(!NET.on||!store.reg)return null;
+  const r=await call('/api/room/like',{nick:store.nick,key:store.key,who},8000);
+  if(r&&r.ok&&r.reward>0){P.addPts(r.reward);save()}
+  return r;
+};
+
 /* 예전에 이름만 있고 서버에 등록 안 된 경우: 등록 시도 */
 async function ensureReg(){
   ensureKey();
@@ -5370,6 +5554,7 @@ P.netTick=async()=>{
   P.netRefresh();
   P.netBackup();
   weekReward();
+  P.netRoom();
   if(store.rc&&!store.rcSeen&&P.rcShowNew)P.rcShowNew();
   else if(!store.rc&&store.reg)P.netRecovery();
   const tt=P.curTitle?P.curTitle():'';
@@ -5497,7 +5682,7 @@ P.netRestore=async(nick,code)=>{
   store.tk=Object.assign({g:0,s:0},obj(bk.tk));store.pt=Object.assign({gl:0,gm:0,sl:0},obj(bk.pt));store.cp=Object.assign({},obj(bk.cp));
   store.fr={};if(Array.isArray(bk.fo))bk.fo.forEach(id=>{store.fr[id]=Date.now()});store.frame=bk.fe&&store.fr[bk.fe]?bk.fe:'';store.fnew=[];store.fsg='';
   store.sr={};if(bk.sr&&typeof bk.sr==='object')for(const id in bk.sr){const v=bk.sr[id]|0;if(v>0&&store.owned.includes(id))store.sr[id]=Math.min(11,v)}
-  store.hi=Object.assign({},obj(bk.hi));store.rm=bk.rm&&typeof bk.rm==='object'?JSON.parse(JSON.stringify(bk.rm)):null;store.hnew=[];
+  store.hi=Object.assign({},obj(bk.hi));store.rm=bk.rm&&typeof bk.rm==='object'?JSON.parse(JSON.stringify(bk.rm)):null;store.hnew=[];store.rsg='';store.lkSeen=0;
   store.gn=bk.gn||0;store.conv=bk.conv?1:0;store.ld=bk.ld||'';store.dcd=Array.isArray(bk.dcd)?bk.dcd.slice():[];store.gh=[];store.convN=0;
   if(P.gacha)P.gacha.convert();
   save();
@@ -5568,7 +5753,8 @@ function onBack(){
     armed=now;P.toast('한 번 더 누르면 종료돼요');return;
   }
   if(s==='name'){P.go('main');return}
-  P.sfx('click');P.go(s==='house'?'prof':'hub');
+  if(s==='house'&&P.house){P.house.back();return}
+  P.sfx('click');P.go('hub');
 }
 function push(){try{history.pushState({pp:1},'')}catch(e){}}
 window.addEventListener('popstate',()=>{

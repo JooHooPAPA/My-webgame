@@ -8,6 +8,7 @@ const NICK = /^[가-힣A-Za-z0-9]{2,6}$/;
 const HEX = /^[0-9a-f]{32}$/;
 const AVID = /^[A-Za-z0-9_-]{1,24}$/;
 const TTID = /^[a-z0-9_]{1,24}$/; /* 칭호 이름표 */
+const LIKE_CAP = 5, LIKE_PTS = 5; /* 하루에 포인트를 받는 좋아요 횟수 / 한 번에 받는 포인트 */
 const KEYID = /^[A-Za-z0-9_]{1,24}$/;
 const DAY = /^\d{4}-\d\d-\d\d$/;
 const ALPHA = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -30,6 +31,19 @@ const makeCode = () => { const a = new Uint8Array(10); crypto.getRandomValues(a)
 const normCode = (c) => (typeof c === 'string' ? c.toUpperCase().replace(/[^A-Z0-9]/g, '') : '');
 
 /* 백업 데이터는 허용한 항목만 골라서 저장해요 */
+/* 뿅뿅 하우스 방 꾸밈 (벽지·바닥·놓은 물건 최대 20개·데려온 친구 최대 3명). 모양과 범위만 확인해요. 모르는 물건은 화면에서 그냥 안 보여요 */
+function cleanRoom(r) {
+  if (!r || typeof r !== 'object' || Array.isArray(r)) return null;
+  return {
+    w: typeof r.w === 'string' && TTID.test(r.w) ? r.w : '',
+    f: typeof r.f === 'string' && TTID.test(r.f) ? r.f : '',
+    it: (Array.isArray(r.it) ? r.it : []).slice(0, 20)
+      .filter(a => a && typeof a === 'object' && typeof a.i === 'string' && TTID.test(a.i) && Number.isFinite(a.x) && Number.isFinite(a.y))
+      .map(a => ({ i: a.i, x: Math.max(0, Math.min(360, Math.round(a.x))), y: Math.max(0, Math.min(400, Math.round(a.y))), f: a.f ? 1 : 0 })),
+    av: (Array.isArray(r.av) ? r.av : []).filter(x => typeof x === 'string' && AVID.test(x)).slice(0, 3),
+  };
+}
+
 function cleanBackup(d) {
   if (!d || typeof d !== 'object') return null;
   const o = {};
@@ -71,18 +85,7 @@ function cleanBackup(d) {
   /* 뿅뿅 하우스: 가진 아이템 개수, 방 꾸밈(벽지·바닥·놓은 물건·데려온 친구) */
   o.hi = {};
   if (d.hi && typeof d.hi === 'object' && !Array.isArray(d.hi)) for (const k of Object.keys(d.hi).slice(0, 80)) if (TTID.test(k) && Number.isFinite(d.hi[k]) && d.hi[k] > 0) o.hi[k] = Math.min(99, Math.floor(d.hi[k]));
-  o.rm = null;
-  if (d.rm && typeof d.rm === 'object' && !Array.isArray(d.rm)) {
-    const r = d.rm;
-    o.rm = {
-      w: typeof r.w === 'string' && TTID.test(r.w) ? r.w : '',
-      f: typeof r.f === 'string' && TTID.test(r.f) ? r.f : '',
-      it: (Array.isArray(r.it) ? r.it : []).slice(0, 20)
-        .filter(a => a && typeof a === 'object' && typeof a.i === 'string' && TTID.test(a.i) && Number.isFinite(a.x) && Number.isFinite(a.y))
-        .map(a => ({ i: a.i, x: Math.max(0, Math.min(360, Math.round(a.x))), y: Math.max(0, Math.min(400, Math.round(a.y))), f: a.f ? 1 : 0 })),
-      av: (Array.isArray(r.av) ? r.av : []).filter(x => typeof x === 'string' && AVID.test(x)).slice(0, 3),
-    };
-  }
+  o.rm = cleanRoom(d.rm);
   o.sound = d.sound !== false;
   return o;
 }
@@ -125,6 +128,14 @@ export class Ranking extends DurableObject {
       try { x(`ALTER TABLE players ADD COLUMN fr TEXT`); } catch (e) { /* 이미 있음 */ }
       try { x(`ALTER TABLE players ADD COLUMN sr INTEGER NOT NULL DEFAULT 0`); } catch (e) { /* 이미 있음 */ }
       x(`INSERT INTO meta(k,v) VALUES('schema','4') ON CONFLICT(k) DO UPDATE SET v='4'`);
+    }
+    /* 8차 업데이트: 방 구경(방 모습 rm · 올린 시각 rmt · 받은 좋아요 수 lk)과 하루 좋아요 기록 */
+    x(`CREATE TABLE IF NOT EXISTS likes(day TEXT NOT NULL, a TEXT NOT NULL, b TEXT NOT NULL, rw INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(day, a, b))`);
+    if (!ver || Number(ver.v) < 5) {
+      try { x(`ALTER TABLE players ADD COLUMN rm TEXT`); } catch (e) { /* 이미 있음 */ }
+      try { x(`ALTER TABLE players ADD COLUMN rmt INTEGER NOT NULL DEFAULT 0`); } catch (e) { /* 이미 있음 */ }
+      try { x(`ALTER TABLE players ADD COLUMN lk INTEGER NOT NULL DEFAULT 0`); } catch (e) { /* 이미 있음 */ }
+      x(`INSERT INTO meta(k,v) VALUES('schema','5') ON CONFLICT(k) DO UPDATE SET v='5'`);
     }
   }
 
@@ -196,6 +207,65 @@ export class Ranking extends DurableObject {
   setTT(k, tt) {
     if (tt === undefined) return;
     this.sql.exec('UPDATE players SET tt=? WHERE k=?', typeof tt === 'string' && TTID.test(tt) ? tt : '', k);
+  }
+
+  /* ----- 뿅뿅 하우스: 방 올리기 · 방 목록 · 방 보기 · 좋아요 ----- */
+  /* 내 방 모습을 올려요 (모두에게 공개). 받은 좋아요 수도 같이 돌려줘요 */
+  async setRoom(nick, key, rm) {
+    const k = await this.auth(nick, key);
+    if (!k) return { err: 'auth' };
+    const c = cleanRoom(rm);
+    this.sql.exec('UPDATE players SET rm=?, rmt=? WHERE k=?', c ? JSON.stringify(c) : null, c ? Date.now() : 0, k);
+    return { ok: 1, lk: this.sql.exec('SELECT lk FROM players WHERE k=?', k).one().lk };
+  }
+
+  /* 방 목록: s='hot'(좋아요 많은 순) 또는 'new'(최근에 꾸민 순). 물건이 하나도 없는 방은 빼요 */
+  rooms(s) {
+    const order = s === 'new' ? 'rmt DESC' : 'lk DESC, rmt DESC';
+    const rows = [];
+    for (const r of this.sql.exec(`SELECT nick, av, tt, fr, sr, lk, rmt, rm FROM players WHERE rm IS NOT NULL AND rmt>0 ORDER BY ${order} LIMIT 80`)) {
+      let o = null; try { o = JSON.parse(r.rm); } catch (e) { /* 건너뜀 */ }
+      const ic = o && Array.isArray(o.it) ? o.it.length : 0;
+      if (!ic) continue;
+      rows.push({ n: r.nick, k: r.av, t: r.tt || '', f: r.fr || '', r: r.sr || 0, lk: r.lk, ic, u: r.rmt });
+      if (rows.length >= 20) break;
+    }
+    return { ok: 1, rows };
+  }
+
+  /* 한 사람의 방 보기 (내 방도 가능). 오늘 좋아요 했는지, 오늘 포인트를 받을 수 있는 남은 횟수도 같이 */
+  async roomView(nick, key, target) {
+    const me = await this.auth(nick, key);
+    if (!me) return { err: 'auth' };
+    if (typeof target !== 'string' || !NICK.test(target)) return { err: 'none' };
+    const t = this.sql.exec('SELECT k, nick, av, tt, fr, sr, lk, rm FROM players WHERE k=?', target.toLowerCase()).toArray()[0];
+    if (!t) return { err: 'none' };
+    let rm = null; try { rm = t.rm ? JSON.parse(t.rm) : null; } catch (e) { /* 비어 있음 */ }
+    const d = kst(Date.now());
+    const liked = this.sql.exec('SELECT 1 AS o FROM likes WHERE day=? AND a=? AND b=?', d, me, t.k).toArray().length > 0;
+    const used = this.sql.exec('SELECT COUNT(*) AS n FROM likes WHERE day=? AND a=? AND rw=1', d, me).one().n;
+    return { ok: 1, n: t.nick, k: t.av, t: t.tt || '', f: t.fr || '', r: t.sr || 0, lk: t.lk, rm, liked, mine: t.k === me, left: Math.max(0, LIKE_CAP - used) };
+  }
+
+  /* 좋아요: 한 사람 방에 하루 한 번. 하루 LIKE_CAP 번까지는 포인트(LIKE_PTS)도 받아요. 내 방에는 못 눌러요 */
+  async like(nick, key, target) {
+    const me = await this.auth(nick, key);
+    if (!me) return { err: 'auth' };
+    if (typeof target !== 'string' || !NICK.test(target)) return { err: 'none' };
+    const t = this.sql.exec('SELECT k, lk, rm FROM players WHERE k=?', target.toLowerCase()).toArray()[0];
+    if (!t || !t.rm) return { err: 'none' };
+    if (t.k === me) return { err: 'self' };
+    const now = Date.now(), d = kst(now);
+    if (this.sql.exec('SELECT 1 AS o FROM likes WHERE day=? AND a=? AND b=?', d, me, t.k).toArray().length) {
+      const used = this.sql.exec('SELECT COUNT(*) AS n FROM likes WHERE day=? AND a=? AND rw=1', d, me).one().n;
+      return { ok: 1, again: 1, reward: 0, lk: t.lk, left: Math.max(0, LIKE_CAP - used) };
+    }
+    const used = this.sql.exec('SELECT COUNT(*) AS n FROM likes WHERE day=? AND a=? AND rw=1', d, me).one().n;
+    const rw = used < LIKE_CAP ? 1 : 0;
+    this.sql.exec('INSERT INTO likes(day,a,b,rw) VALUES(?,?,?,?)', d, me, t.k, rw);
+    this.sql.exec('UPDATE players SET lk=lk+1 WHERE k=?', t.k);
+    this.sql.exec('DELETE FROM likes WHERE day<?', kst(now - 7 * 864e5));
+    return { ok: 1, reward: rw ? LIKE_PTS : 0, lk: t.lk + 1, left: Math.max(0, LIKE_CAP - used - rw) };
   }
 
   recalc(k) {
@@ -482,6 +552,7 @@ const ROUTES = {
   '/api/register': [600, 30], '/api/score': [600, 90], '/api/sync': [600, 90],
   '/api/plays': [5000, 90], '/api/backup': [24000, 40],
   '/api/recovery': [600, 20], '/api/restore': [600, 15], '/api/wclaim': [600, 20],
+  '/api/room': [3000, 40], '/api/room/view': [600, 90], '/api/room/like': [600, 40],
 };
 
 /* 도전장 링크(/?c=게임~점수~닉네임)로 들어오면, 카카오톡 같은 곳에 뜨는 미리보기 문구를 그 기록으로 바꿔요.
@@ -522,6 +593,7 @@ export default {
         if (p === '/api/boards') return json(await rk.boards());
         if (p === '/api/wk') return json(await rk.weekly(Date.now()));
         if (p === '/api/mo') return json(await rk.monthly(Date.now()));
+        if (p === '/api/rooms') return json(await rk.rooms(url.searchParams.get('s') || 'hot'));
         return json({ err: 'notfound' }, 404);
       }
       if (request.method !== 'POST') return json({ err: 'method' }, 405);
@@ -554,6 +626,9 @@ export default {
       if (p === '/api/recovery') return json(await rk.recovery(b.nick, b.key));
       if (p === '/api/restore') return json(await rk.restore(b.nick, b.code, b.key));
       if (p === '/api/wclaim') return json(await rk.wclaim(b.nick, b.key));
+      if (p === '/api/room') return json(await rk.setRoom(b.nick, b.key, b.rm));
+      if (p === '/api/room/view') return json(await rk.roomView(b.nick, b.key, b.who));
+      if (p === '/api/room/like') return json(await rk.like(b.nick, b.key, b.who));
       return json({ err: 'notfound' }, 404);
     } catch (e) {
       return json({ err: 'server' }, 500);
