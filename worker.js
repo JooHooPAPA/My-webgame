@@ -305,6 +305,17 @@ export class Ranking extends DurableObject {
     return { ok: 1, improved, best, total };
   }
 
+  /* 게임별 전체 플레이 횟수 (게임 선택 화면의 인기순 정렬용). 1분 동안은 기억해 둔 값을 줘요 */
+  async popular() {
+    const now = Date.now();
+    if (this._pop && now - this._pop.t < 60000) return this._pop.v;
+    const g = {};
+    for (const r of this.sql.exec('SELECT game, SUM(n) n FROM gp GROUP BY game').toArray()) if (isGame(r.game) && r.n > 0) g[r.game] = r.n;
+    const v = { ok: 1, g };
+    this._pop = { t: now, v };
+    return v;
+  }
+
   /* 플레이 기록(몇 번 했는지, 얼마나 했는지)을 합계로만 쌓아요 */
   async plays(nick, key, ev) {
     const k = await this.auth(nick, key);
@@ -594,6 +605,7 @@ export default {
         if (p === '/api/wk') return json(await rk.weekly(Date.now()));
         if (p === '/api/mo') return json(await rk.monthly(Date.now()));
         if (p === '/api/rooms') return json(await rk.rooms(url.searchParams.get('s') || 'hot'));
+        if (p === '/api/popular') return json(await rk.popular());
         return json({ err: 'notfound' }, 404);
       }
       if (request.method !== 'POST') return json({ err: 'method' }, 405);
