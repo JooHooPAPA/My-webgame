@@ -3539,22 +3539,31 @@ reg({id:'fish',added:'2026-12-31',name:'월척 낚시',desc:'낚싯줄이 좌우
     /* 물방울 */
     c.fillStyle='rgba(255,255,255,.35)';for(const b of bub){b.y-=b.v*dt;if(b.y<SEA+6){b.y=H-8;b.x=rnd(0,W)}c.beginPath();c.arc(b.x+Math.sin(tt*2+b.r)*3,b.y,b.r,0,6.3);c.fill()}
     for(const f of fish){if(f.alive)drawFish(f,f.x,f.y,f.k==='k'?1:f.dir,f.k==='k'?Math.sin(tt*1.6+f.ph)*.12:0)}
-    /* 줄과 바늘 */
+    /* 배: 안쪽 뒷벽 → 낚시꾼 → 앞쪽 뱃전 순서로 그려서 캐릭터가 배 안에 앉은 모습 */
+    const BL=44,BR=198,BT=128,BB=172,BM=(BL+BR)/2;
+    const hull=()=>{c.beginPath();c.moveTo(BL,BT);c.lineTo(BR,BT);c.quadraticCurveTo(BR-12,BB,BR-40,BB);c.lineTo(BL+42,BB);c.quadraticCurveTo(BL+12,BB,BL,BT);c.closePath()};
+    c.fillStyle='#8a5a33';c.strokeStyle=INK;c.lineWidth=4;c.beginPath();c.ellipse(BM,BT,(BR-BL)/2,8,0,0,6.3);c.fill();c.stroke();
+    const bob=Math.sin(tt*2.2)*1.2;
+    G.me(BM-4,110+bob,64,mood,Math.sin(tt*3)*.03);
+    c.fillStyle='#c98b5a';hull();c.fill();c.stroke();
+    c.fillStyle='#e7b684';c.fillRect(BL+18,BT+8,BR-BL-36,7);
+    c.fillStyle='#ff5b7a';c.beginPath();c.moveTo(BL,BT);c.lineTo(BR,BT);c.lineTo(BR-4,BT+10);c.lineTo(BL+4,BT+10);c.closePath();c.fill();c.stroke();
+    /* 물에 잠긴 아래쪽은 물빛으로 덮어서 배가 물 위에 떠 있는 느낌 */
+    c.save();hull();c.clip();c.fillStyle='rgba(42,149,224,.55)';c.fillRect(0,SEA+4,W,60);c.restore();
+    /* 수면 물결(앞쪽) */
+    c.fillStyle='rgba(255,255,255,.5)';c.beginPath();c.moveTo(0,SEA+3);for(let x=0;x<=W;x+=8)c.lineTo(x,SEA+3+Math.sin(x/14+tt*2.4)*2.6);c.lineTo(W,SEA-5);c.lineTo(0,SEA-5);c.closePath();c.fill();
+    /* 낚싯대 → 줄 → 바늘: 맨 앞에 그려서 배에 가려지지 않게 */
+    const rx=BM-4+22,ry=118+bob;
+    c.strokeStyle=INK;c.lineWidth=7;c.lineCap='round';c.beginPath();c.moveTo(rx,ry);c.lineTo(PX,PY);c.stroke();c.strokeStyle='#d9a066';c.lineWidth=3.4;c.stroke();
     const t=tipOf();
     c.strokeStyle=INK;c.lineWidth=4.2;c.lineCap='round';c.beginPath();c.moveTo(PX,PY);c.lineTo(t.x,t.y);c.stroke();
     c.strokeStyle='#fff';c.lineWidth=1.8;c.beginPath();c.moveTo(PX,PY);c.lineTo(t.x,t.y);c.stroke();
+    c.fillStyle='#fff';c.strokeStyle=INK;c.lineWidth=2.4;c.beginPath();c.arc(PX,PY,3.4,0,6.3);c.fill();c.stroke();
     if(held){drawFish(held,t.x,t.y+KD[held.k].r*.9,held.dir,Math.sin(tt*14)*.08)}
     c.save();c.translate(t.x,t.y);c.rotate(-ang*.5);
     c.strokeStyle=INK;c.lineWidth=5.5;c.lineCap='round';c.beginPath();c.moveTo(0,0);c.lineTo(0,9);c.arc(-5,9,5,0,Math.PI*.95);c.stroke();
     c.strokeStyle=shock>0?'#ff6fa5':'#e8eefc';c.lineWidth=2.6;c.stroke();
     c.restore();
-    /* 수면 물결(앞쪽) */
-    c.fillStyle='rgba(255,255,255,.5)';c.beginPath();c.moveTo(0,SEA+3);for(let x=0;x<=W;x+=8)c.lineTo(x,SEA+3+Math.sin(x/14+tt*2.4)*2.6);c.lineTo(W,SEA-5);c.lineTo(0,SEA-5);c.closePath();c.fill();
-    /* 배와 낚시꾼 */
-    c.fillStyle='#c98b5a';c.strokeStyle=INK;c.lineWidth=4;c.beginPath();c.moveTo(108,128);c.lineTo(262,128);c.quadraticCurveTo(250,166,222,166);c.lineTo(150,166);c.quadraticCurveTo(120,166,108,128);c.closePath();c.fill();c.stroke();
-    c.fillStyle='#e7b684';c.fillRect(124,136,126,7);c.fillStyle='#ff5b7a';c.beginPath();c.moveTo(108,128);c.lineTo(262,128);c.lineTo(258,138);c.lineTo(112,138);c.closePath();c.fill();c.stroke();
-    G.me(150,96,64,mood,Math.sin(tt*3)*.03);
-    c.strokeStyle=INK;c.lineWidth=7;c.lineCap='round';c.beginPath();c.moveTo(168,116);c.lineTo(PX,PY);c.stroke();c.strokeStyle='#d9a066';c.lineWidth=3.4;c.stroke();
     if(st==='swing'&&G.live())G.txt('흔들릴 때 톡! 눌러요',W/2,H-34,15,'#fff');
     if(combo>=2&&st!=='swing')G.txt(combo+'연속 +'+Math.min(combo-1,6)*10+'%',W/2,206,16,'#ffd23f');
   });
